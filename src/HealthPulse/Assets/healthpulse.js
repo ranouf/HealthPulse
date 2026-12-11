@@ -342,7 +342,12 @@
         let error = event.exception;
         while (error) {
           diagnostics.appendChild(element('p', 'setting', `${error.type}: ${error.message}`));
-          if (error.stackTrace) diagnostics.appendChild(element('pre', 'diagnostic-stack', error.stackTrace));
+          if (error.stackTrace) {
+            const stack = element('details', 'diagnostic-stack-details');
+            stack.append(element('summary', '', 'Stack trace'),
+              element('pre', 'diagnostic-stack', error.stackTrace));
+            diagnostics.appendChild(stack);
+          }
           error = error.innerException;
         }
         for (const [key, value] of Object.entries(event.data || {})) {
@@ -389,6 +394,42 @@
     titleLine.appendChild(element('h2', '', monitor.name));
     title.appendChild(titleLine);
     heading.append(title, statusBadge(monitor.state));
+    if (monitor.kind === 'check' && (monitor.exception || Object.keys(monitor.data).length)) {
+      const viewDiagnostics = element('button', 'status-dialog-close', t('viewDiagnostics'));
+      viewDiagnostics.type = 'button';
+      viewDiagnostics.addEventListener('click', () => {
+        const header = element('div', 'status-dialog-header');
+        const dialogTitle = element('h3', '', t('diagnostics'));
+        dialogTitle.id = 'status-change-dialog-title';
+        const close = element('button', 'status-dialog-close', t('close'));
+        close.type = 'button';
+        close.addEventListener('click', () => historyDialog.close());
+        header.append(dialogTitle, close);
+        const content = element('div', 'status-dialog-content');
+        content.append(element('p', 'event-detail-name', monitor.name), statusBadge(monitor.state));
+        if (monitor.healthDescription) content.appendChild(element('p', '', monitor.healthDescription));
+        let error = monitor.exception;
+        while (error) {
+          content.appendChild(element('p', 'setting', `${error.type}: ${error.message}`));
+          if (error.stackTrace) {
+            const stack = element('details', 'diagnostic-stack-details');
+            stack.append(element('summary', '', 'Stack trace'),
+              element('pre', 'diagnostic-stack', error.stackTrace));
+            content.appendChild(stack);
+          }
+          error = error.innerException;
+        }
+        for (const [key, value] of Object.entries(monitor.data)) {
+          content.appendChild(element('p', 'setting', `${key}: ${value ?? ''}`));
+        }
+        historyTrigger = viewDiagnostics;
+        selectedHistoryAt = null;
+        historyDialog.replaceChildren(header, content);
+        historyDialog.showModal();
+        close.focus();
+      });
+      heading.appendChild(viewDiagnostics);
+    }
     const description = element('p', 'detail-description', monitor.description);
     const metrics = element('div', 'metrics');
     metrics.append(metric(t('lastCheck'), new Date(monitor.checkedAt).toLocaleString(locale)),
@@ -407,7 +448,12 @@
         let error = monitor.exception;
         while (error) {
           diagnostics.appendChild(element('p', 'setting', `${error.type}: ${error.message}`));
-          if (error.stackTrace) diagnostics.appendChild(element('pre', 'diagnostic-stack', error.stackTrace));
+          if (error.stackTrace) {
+            const stack = element('details', 'diagnostic-stack-details');
+            stack.append(element('summary', '', 'Stack trace'),
+              element('pre', 'diagnostic-stack', error.stackTrace));
+            diagnostics.appendChild(stack);
+          }
           error = error.innerException;
         }
       }

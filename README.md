@@ -8,7 +8,7 @@ This screenshot comes from the [runnable sample](samples/HealthPulse.Demo/Progra
 
 ![HealthPulse status change details after selecting a failed HTTP check](https://raw.githubusercontent.com/ranouf/HealthPulse/main/docs/images/healthpulse-status-change-details.jpg)
 
-The two screenshots show the same browser-local sequence. Select a status change to open a right-side overlay with its previous state, time, and response duration. The [usage guide](docs/USAGE.md#browser-behavior) also shows the graph tooltip.
+The two screenshots show the same browser-local sequence. Select a status change to open a right-side overlay with its previous state, time, response duration, and any diagnostics recorded for that change. To inspect a check that is already failing, select the check and use **View diagnostics** to open its current description, exception, and data in the right-side panel. The [usage guide](docs/USAGE.md#browser-behavior) also shows the graph tooltip.
 
 The dashboard includes English text and a language dropdown. You can add languages or override English strings with JSON files. Check names and categories use their registered text unless you provide translations for them.
 

@@ -1,0 +1,6 @@
+{
+  "healthyChecks": "Passing checks",
+  "categories.Database": "Data services",
+  "checks.Main SQL": "Primary SQL",
+  "customNote": "A message for a custom same-origin script"
+}

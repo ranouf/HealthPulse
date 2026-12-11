@@ -82,7 +82,7 @@ builder.Services.AddHealthPulseUI(ui =>
 });
 ```
 
-The Cosmos SDK also requires an explicit `Newtonsoft.Json` reference. The [full sample](samples/HealthPulse.Demo/Program.cs) defines `pingUrl`, `sql`, `CheckSetting`, and the Cosmos and Blob clients. **Main SQL** overrides the SQL package name; **azure_cosmosdb** uses the Cosmos package default. `AddCategory` replaces tags on its checks. **Shared API** keeps its two standard tags and appears in Database and Storage, but counts once. **uri-group** and **Application** have no category heading. See the [usage guide](docs/USAGE.md) for the setup and the [health check package guide](docs/HEALTH_CHECK_PACKAGES.md) for more integrations.
+The Cosmos SDK also requires an explicit `Newtonsoft.Json` reference. The [full sample](samples/HealthPulse.Demo/Program.cs) defines `pingUrl`, `sql`, `CheckSetting`, and the Cosmos and Blob clients. **Main SQL** overrides the SQL package name; **azure_cosmosdb** uses the Cosmos package default. `AddCategory` replaces tags on its checks. **Shared API** keeps its two standard tags and appears in Database and Storage, but counts once. A divider separates **uri-group** and **Application**, which have no category heading, from the grouped checks. See the [usage guide](docs/USAGE.md) for the setup and the [health check package guide](docs/HEALTH_CHECK_PACKAGES.md) for more integrations.
 
 ## Learn more
 

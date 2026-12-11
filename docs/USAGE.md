@@ -60,7 +60,7 @@ Open `/health-ui/` after signing in. The **JSON inventory** link below the title
 
 Every check registered through `AddHealthChecks()` appears automatically, whether registered before or after `AddHealthPulseUI()`. On each refresh, HealthPulse calls `HealthCheckService` to run **all** registered checks, then displays each check's `Healthy`, `Degraded`, or `Unhealthy` result and duration. A check's registration name is its display name. Package defaults such as `sqlserver` are used unless you pass a `name:` argument. HealthPulse does not add a probe for your database, queue, or other dependency by itself.
 
-Each tag becomes a category heading. A check with multiple tags appears under every corresponding heading, but it is executed once and counted once in the summary. A check without tags appears at the bottom of the sidebar without an accordion heading. Categories declared with `AddCategory` appear in declaration order; other tags appear afterward.
+Each tag becomes a category heading. A check with multiple tags appears under every corresponding heading, but it is executed once and counted once in the summary. A check without tags appears at the bottom of the sidebar without an accordion heading. A horizontal rule separates these ungrouped checks from the categories when both are visible. Categories declared with `AddCategory` appear in declaration order; other tags appear afterward.
 
 Install the packages used in the screenshot in the sample project (or only those your application needs):
 

@@ -4,11 +4,15 @@ HealthPulse adds a protected health dashboard to an ASP.NET Core application. It
 
 ![HealthPulse dashboard showing real SQL Server, Cosmos DB, Azure Blob Storage, and HTTP checks](https://raw.githubusercontent.com/ranouf/HealthPulse/main/docs/images/healthpulse-real-checks.jpg)
 
-This screenshot comes from the [runnable sample](samples/HealthPulse.Demo/Program.cs). It uses real health check packages. SQL Server, Cosmos DB, and Blob Storage report **Unhealthy** because their local demo endpoints are unavailable; the local HTTP endpoint reports **Healthy**. Missing mail and payment settings report **Degraded**. All statuses come from executed checks.
+This screenshot comes from the [runnable sample](samples/HealthPulse.Demo/Program.cs). It uses real health check packages. SQL Server, Cosmos DB, and Blob Storage report **Unhealthy** because their local demo endpoints are unavailable; the local HTTP check has recovered from a simulated failure. Missing mail and payment settings report **Degraded**. All statuses come from executed checks.
+
+![HealthPulse status change details after selecting a failed HTTP check](https://raw.githubusercontent.com/ranouf/HealthPulse/main/docs/images/healthpulse-status-change-details.jpg)
+
+The two screenshots show the same browser-local sequence. Select a status change to inspect its previous state, time, and response duration. The [usage guide](docs/USAGE.md#browser-behavior) also shows the graph tooltip.
 
 The dashboard includes English text and a language dropdown. You can add languages or override English strings with JSON files. Check names and categories use their registered text unless you provide translations for them.
 
-The response-time graph in the screenshot appears after at least two measurements. A loading panel is shown while the first health check request runs.
+The response-time graph appears after at least two measurements. Its points show each sample's status, and hovering or focusing a point displays its time and duration. A loading panel is shown while the first health check request runs.
 
 ## Install
 
@@ -67,7 +71,7 @@ using Microsoft.Extensions.Diagnostics.HealthChecks;
 
 // Registered outside HealthPulse: standard tags become UI categories.
 builder.Services.AddHealthChecks()
-    .AddUrlGroup(pingUrl, name: "Shared API", tags: ["Database", "Storage"])
+    .AddUrlGroup(sharedApiUrl, name: "Shared API", tags: ["Database", "Storage"])
     .AddUrlGroup(pingUrl); // Default name: uri-group. No tags: no category.
 
 builder.Services.AddHealthPulseUI(ui =>
@@ -84,7 +88,7 @@ builder.Services.AddHealthPulseUI(ui =>
 });
 ```
 
-The Cosmos SDK also requires an explicit `Newtonsoft.Json` reference. The [full sample](samples/HealthPulse.Demo/Program.cs) defines `pingUrl`, `sql`, `CheckSetting`, and the Cosmos and Blob clients. **Main SQL** overrides the SQL package name; **azure_cosmosdb** uses the Cosmos package default. `AddCategory` replaces tags on its checks. **Shared API** keeps its two standard tags and appears in Database and Storage, but counts once. A divider separates **uri-group** and **Application**, which have no category heading, from the grouped checks. See the [usage guide](docs/USAGE.md) for the setup and the [health check package guide](docs/HEALTH_CHECK_PACKAGES.md) for more integrations.
+The Cosmos SDK also requires an explicit `Newtonsoft.Json` reference. The [full sample](samples/HealthPulse.Demo/Program.cs) defines `sharedApiUrl`, `pingUrl`, `sql`, `CheckSetting`, and the Cosmos and Blob clients. Its local Shared API endpoint returns Healthy, Unhealthy, then Healthy on successive checks so the status history can be explored. **Main SQL** overrides the SQL package name; **azure_cosmosdb** uses the Cosmos package default. `AddCategory` replaces tags on its checks. **Shared API** keeps its two standard tags and appears in Database and Storage, but counts once. A divider separates **uri-group** and **Application**, which have no category heading, from the grouped checks. See the [usage guide](docs/USAGE.md) for the setup and the [health check package guide](docs/HEALTH_CHECK_PACKAGES.md) for more integrations.
 
 ## Translate or customize the dashboard
 

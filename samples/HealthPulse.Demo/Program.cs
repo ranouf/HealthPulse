@@ -27,8 +27,9 @@ builder.Services.AddSingleton(_ => new BlobServiceClient(
 
 var demoUrl = (builder.Configuration["Demo:BaseUrl"] ?? "http://localhost:5099").TrimEnd('/');
 var pingUrl = new Uri($"{demoUrl}/demo-ping");
+var sharedApiUrl = new Uri($"{demoUrl}/demo-shared-api");
 builder.Services.AddHealthChecks()
-    .AddUrlGroup(pingUrl, name: "Shared API", tags: ["Database", "Storage"])
+    .AddUrlGroup(sharedApiUrl, name: "Shared API", tags: ["Database", "Storage"])
     .AddUrlGroup(pingUrl); // Package default name: uri-group. No tags: no category.
 
 builder.Services.AddHealthPulseUI(ui =>
@@ -53,6 +54,10 @@ var app = builder.Build();
 app.UseAuthentication();
 app.UseAuthorization();
 app.MapGet("/demo-ping", () => Results.Ok("ok")).AllowAnonymous();
+// The real HTTP health check observes healthy, failed, healthy responses on successive runs.
+var sharedApiRequests = 0;
+app.MapGet("/demo-shared-api", () => Interlocked.Increment(ref sharedApiRequests) % 3 == 2
+    ? Results.StatusCode(503) : Results.Ok("ok")).AllowAnonymous();
 app.MapHealthPulseUI();
 app.Run();
 

@@ -36,7 +36,8 @@ public sealed class HealthPulseEndpointTests
         builder.Services.AddHealthChecks()
             .AddCheck("blob", () => HealthCheckResult.Healthy("do-not-expose-this-secret"))
             .AddCheck("failing", () => HealthCheckResult.Unhealthy(
-                "do-not-expose-this-secret", new Exception("do-not-expose-this-secret")));
+                "do-not-expose-this-secret", new Exception("do-not-expose-this-secret"),
+                new Dictionary<string, object> { ["diagnostic"] = "failure detail" }));
 
         await using var app = builder.Build();
         app.UseAuthentication();
@@ -60,7 +61,16 @@ public sealed class HealthPulseEndpointTests
         Assert.DoesNotContain("\"jobs\"", json);
         Assert.Contains("not_configured", json);
         Assert.Contains("\"state\":\"unhealthy\"", json);
-        Assert.DoesNotContain("do-not-expose-this-secret", json);
+        Assert.Contains("do-not-expose-this-secret", json);
+        using (var snapshot = JsonDocument.Parse(json))
+        {
+            var failing = snapshot.RootElement.GetProperty("checks").EnumerateArray()
+                .Single(check => check.GetProperty("name").GetString() == "failing");
+            Assert.Equal("do-not-expose-this-secret", failing.GetProperty("description").GetString());
+            Assert.Equal("System.Exception", failing.GetProperty("exception").GetProperty("type").GetString());
+            Assert.Equal("do-not-expose-this-secret", failing.GetProperty("exception").GetProperty("message").GetString());
+            Assert.Equal("failure detail", failing.GetProperty("data").GetProperty("diagnostic").GetString());
+        }
         Assert.Equal("no-store", jsonResponse.Headers.CacheControl?.ToString());
 
         var html = await client.GetStringAsync("/health-ui/");

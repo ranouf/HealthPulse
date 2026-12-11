@@ -1,6 +1,6 @@
 # HealthPulse.AspNetCore
 
-HealthPulse adds a protected health dashboard to an ASP.NET Core application. It displays checks registered with `AddHealthChecks()` and, optionally, an inventory of external providers. The dashboard shows check status, response time, recent measurements, and whether required configuration keys are present. It never returns configuration values or health check exception details.
+HealthPulse adds a protected health dashboard to an ASP.NET Core application. It displays checks registered with `AddHealthChecks()` and, optionally, an inventory of external providers. The dashboard shows check status, response time, recent measurements, and whether required configuration keys are present. It also shows health check descriptions, exception details, and data returned by the checks. Restrict dashboard access to trusted users: check diagnostics may contain sensitive information. Configuration values are not included in the provider inventory.
 
 ![HealthPulse dashboard showing real SQL Server, Cosmos DB, Azure Blob Storage, and HTTP checks](https://raw.githubusercontent.com/ranouf/HealthPulse/main/docs/images/healthpulse-real-checks.jpg)
 

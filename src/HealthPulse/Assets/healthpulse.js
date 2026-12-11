@@ -385,6 +385,22 @@
     timeline.append(element('h3', '', t('latestChecks')), sampleBars(monitor, true),
       element('p', 'muted', t('observedHere')));
     detail.replaceChildren(heading, description, metrics);
+    if (monitor.kind === 'check' && (monitor.exception || Object.keys(monitor.data).length)) {
+      const diagnostics = element('section', 'settings-panel');
+      diagnostics.appendChild(element('h3', '', t('diagnostics')));
+      if (monitor.exception) {
+        let error = monitor.exception;
+        while (error) {
+          diagnostics.appendChild(element('p', 'setting', `${error.type}: ${error.message}`));
+          if (error.stackTrace) diagnostics.appendChild(element('pre', 'diagnostic-stack', error.stackTrace));
+          error = error.innerException;
+        }
+      }
+      for (const [key, value] of Object.entries(monitor.data)) {
+        diagnostics.appendChild(element('p', 'setting', `${key}: ${value ?? ''}`));
+      }
+      detail.appendChild(diagnostics);
+    }
     detail.appendChild(timeline);
     const chart = renderChart(monitor);
     if (chart) detail.appendChild(chart);
@@ -440,9 +456,10 @@
         name: label('checks', check.name), rawName: check.name,
         categories: check.categories || [],
         state: check.state,
+        healthDescription: check.description, exception: check.exception, data: check.data || {},
         descriptionKey: check.state === 'healthy' ? 'checkSuccess' :
           check.state === 'degraded' ? 'checkDegraded' : 'checkUnavailable',
-        description: t(check.state === 'healthy' ? 'checkSuccess' :
+        description: check.description || check.exception?.message || t(check.state === 'healthy' ? 'checkSuccess' :
           check.state === 'degraded' ? 'checkDegraded' : 'checkUnavailable'),
         duration: check.duration, checkedAt: now, since: '',
       })).concat(inventory.providers.map(provider => {

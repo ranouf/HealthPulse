@@ -2,7 +2,9 @@
 
 HealthPulse adds a protected health dashboard to an ASP.NET Core application. It displays checks registered with `AddHealthChecks()` and, optionally, an inventory of external providers. The dashboard shows check status, response time, recent measurements, and whether required configuration keys are present. It never returns configuration values or health check exception details.
 
-![HealthPulse dashboard with categories](https://raw.githubusercontent.com/ranouf/HealthPulse/main/docs/images/healthpulse-categories.jpg)
+![HealthPulse dashboard showing real SQL Server, Cosmos DB, Azure Blob Storage, and HTTP checks](https://raw.githubusercontent.com/ranouf/HealthPulse/main/docs/images/healthpulse-real-checks.jpg)
+
+This screenshot comes from the [runnable sample](samples/HealthPulse.Demo/Program.cs). It uses real health check packages. SQL Server, Cosmos DB, and Blob Storage report **Unhealthy** because their local demo endpoints are unavailable; the local HTTP endpoint reports **Healthy**. Missing mail and payment settings report **Degraded**. All statuses come from executed checks.
 
 The dashboard interface is in English. Health check registration names and category tags are displayed as supplied by the application.
 
@@ -46,33 +48,41 @@ Supply `ConnectionStrings:Database` through your application's secure configurat
 
 Your application must provide a sign-in flow for its authentication scheme. Users authorized by its default ASP.NET Core authorization policy can open `/health-ui/`; `/health-ui/status` returns JSON. The page and its assets also require authorization.
 
-## Add other health checks
+## See the category rules with real checks
 
-Install only the packages for dependencies your application uses. For example:
+The screenshot above uses these packages in the sample application:
 
 ```bash
-dotnet add package AspNetCore.HealthChecks.NpgSql
-dotnet add package AspNetCore.HealthChecks.Redis
+dotnet add package AspNetCore.HealthChecks.SqlServer
+dotnet add package AspNetCore.HealthChecks.CosmosDb
+dotnet add package AspNetCore.HealthChecks.Azure.Storage.Blobs
 dotnet add package AspNetCore.HealthChecks.Uris
+dotnet add package Newtonsoft.Json
 ```
 
 ```csharp
 using Microsoft.Extensions.Diagnostics.HealthChecks;
 
+// Registered outside HealthPulse: standard tags become UI categories.
+builder.Services.AddHealthChecks()
+    .AddUrlGroup(pingUrl, name: "Shared API", tags: ["Database", "Storage"])
+    .AddUrlGroup(pingUrl); // Default name: uri-group. No tags: no category.
+
 builder.Services.AddHealthPulseUI(ui =>
 {
     ui.AddCategory("Database", checks => checks
-        .AddNpgSql(builder.Configuration.GetConnectionString("Postgres")!)
-        .AddRedis(builder.Configuration.GetConnectionString("Redis")!));
-    ui.AddCategory("Upstream APIs", checks => checks
-        .AddUrlGroup(new Uri(builder.Configuration["Dependencies:UpstreamApiUrl"]!)));
-    ui.AddCheck("Shared dependency", () => HealthCheckResult.Healthy(),
-        tags: ["Database", "Upstream APIs"]);
+        .AddSqlServer(sql, name: "Main SQL", timeout: TimeSpan.FromSeconds(4))
+        .AddAzureCosmosDB(timeout: TimeSpan.FromSeconds(4))); // Default name: azure_cosmosdb.
+    ui.AddCategory("Configuration", checks => checks
+        .AddCheck("Mail settings", () => CheckSetting(builder.Configuration, "Mail:Host"))
+        .AddCheck("Payment settings", () => CheckSetting(builder.Configuration, "Payment:Endpoint")));
+    ui.AddCategory("Storage", checks => checks
+        .AddAzureBlobStorage(name: "Attachments", timeout: TimeSpan.FromSeconds(4)));
     ui.AddCheck("Application", () => HealthCheckResult.Healthy());
 });
 ```
 
-Add these registrations to the same application setup as the complete SQL Server example above. Provide the PostgreSQL and Redis connection strings and the upstream API URL through configuration. **Shared dependency** appears in two categories; **Application** appears at the bottom without a category heading. Standard `AddHealthChecks()` registrations with tags are grouped the same way. The [health check package guide](https://github.com/ranouf/HealthPulse/blob/main/docs/HEALTH_CHECK_PACKAGES.md) lists the Xabaril check catalog and its default registration names.
+The Cosmos SDK also requires an explicit `Newtonsoft.Json` reference. The [full sample](samples/HealthPulse.Demo/Program.cs) defines `pingUrl`, `sql`, `CheckSetting`, and the Cosmos and Blob clients. **Main SQL** overrides the SQL package name; **azure_cosmosdb** uses the Cosmos package default. `AddCategory` replaces tags on its checks. **Shared API** keeps its two standard tags and appears in Database and Storage, but counts once. **uri-group** and **Application** have no category heading. See the [usage guide](docs/USAGE.md) for the setup and the [health check package guide](docs/HEALTH_CHECK_PACKAGES.md) for more integrations.
 
 ## Learn more
 

@@ -3,7 +3,7 @@ using Microsoft.Extensions.Diagnostics.HealthChecks;
 
 namespace HealthPulse;
 
-/// <summary>Options for the protected health dashboard.</summary>
+/// <summary>Options for the health dashboard.</summary>
 public sealed class HealthPulseOptions
 {
     private IHealthChecksBuilder? _checks;

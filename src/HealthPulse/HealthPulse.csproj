@@ -6,7 +6,7 @@
     <Version>0.1.0</Version>
     <PackageId>HealthPulse.AspNetCore</PackageId>
     <Authors>ranouf</Authors>
-    <Description>Protected health overview UI for ASP.NET Core applications.</Description>
+    <Description>Health check dashboard for ASP.NET Core applications with host-configured access.</Description>
     <Copyright>Copyright (c) 2026 ranouf</Copyright>
     <PackageProjectUrl>https://github.com/ranouf/HealthPulse</PackageProjectUrl>
     <PackageLicenseExpression>MIT</PackageLicenseExpression>

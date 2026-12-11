@@ -1,18 +1,11 @@
-using System.Security.Claims;
-using System.Text.Encodings.Web;
 using Azure.Storage.Blobs;
 using HealthPulse;
 using Microsoft.Azure.Cosmos;
-using Microsoft.AspNetCore.Authentication;
 using Microsoft.Extensions.Diagnostics.HealthChecks;
-using Microsoft.Extensions.Options;
 
 var builder = WebApplication.CreateBuilder(args);
 // Expected local dependency failures are visible in the UI without flooding the demo console.
 builder.Logging.AddFilter("Microsoft.Extensions.Diagnostics.HealthChecks.DefaultHealthCheckService", LogLevel.Critical);
-builder.Services.AddAuthentication("demo")
-    .AddScheme<AuthenticationSchemeOptions, DemoAuthenticationHandler>("demo", _ => { });
-builder.Services.AddAuthorization();
 
 // These local fallback endpoints make the demo runnable without external services.
 // Supply real settings through configuration to see successful dependency checks.
@@ -51,8 +44,6 @@ builder.Services.AddHealthPulseUI(ui =>
 });
 
 var app = builder.Build();
-app.UseAuthentication();
-app.UseAuthorization();
 app.MapGet("/demo-ping", () => Results.Ok("ok")).AllowAnonymous();
 // The real HTTP health check observes healthy, failed, healthy responses on successive runs.
 var sharedApiRequests = 0;
@@ -65,18 +56,3 @@ static HealthCheckResult CheckSetting(IConfiguration configuration, string key) 
     string.IsNullOrWhiteSpace(configuration[key])
         ? HealthCheckResult.Degraded()
         : HealthCheckResult.Healthy();
-
-// This scheme grants access solely in the local demo. Do not copy it into an application.
-sealed class DemoAuthenticationHandler(
-    IOptionsMonitor<AuthenticationSchemeOptions> options,
-    ILoggerFactory logger,
-    UrlEncoder encoder)
-    : AuthenticationHandler<AuthenticationSchemeOptions>(options, logger, encoder)
-{
-    protected override Task<AuthenticateResult> HandleAuthenticateAsync()
-    {
-        var identity = new ClaimsIdentity([new Claim(ClaimTypes.Name, "demo")], Scheme.Name);
-        return Task.FromResult(AuthenticateResult.Success(
-            new AuthenticationTicket(new ClaimsPrincipal(identity), Scheme.Name)));
-    }
-}

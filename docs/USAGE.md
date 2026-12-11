@@ -225,6 +225,10 @@ The next screenshot is from the same measurements as the dashboard image above. 
 
 ![Selected status change with previous state, time, and duration](images/healthpulse-status-change-details.jpg)
 
+Select **Main SQL** and **View diagnostics** to inspect its current exception in the right-side overlay:
+
+![Main SQL diagnostics in the right-side overlay, including the SqlException](images/healthpulse-sql-diagnostics.jpg)
+
 The graph tooltip uses the same failed sample. It appears near the point, flips away from the chart edges, and does not intercept pointer movement:
 
 ![Graph tooltip beside the failed measurement](images/healthpulse-chart-tooltip.jpg)

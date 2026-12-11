@@ -328,18 +328,6 @@
       content.append(
         element('p', 'event-detail-name', monitor.name),
         statusBadge(event.state));
-      if (event.exception) {
-        const errorSummary = element('section', 'event-exception');
-        errorSummary.append(element('strong', '', t('exception')),
-          element('p', '', `${event.exception.type}: ${event.exception.message}`));
-        if (event.exception.stackTrace) {
-          const stack = element('details', 'diagnostic-stack-details');
-          stack.append(element('summary', '', 'Stack trace'),
-            element('pre', 'diagnostic-stack', event.exception.stackTrace));
-          errorSummary.appendChild(stack);
-        }
-        content.appendChild(errorSummary);
-      }
       content.append(
         metric(t('previousStatus'), labels[event.previousState] || t('unknownStatus')),
         metric(t('observedAt'), new Date(event.at).toLocaleString(locale)));
@@ -350,6 +338,37 @@
       const description = event.description || (event.descriptionKey ? t(event.descriptionKey) : '');
       if (description && description !== event.exception?.message) {
         content.appendChild(element('p', 'event-detail-description', description));
+      }
+      if (event.exception) {
+        const errorSummary = element('section', 'event-exception');
+        const exceptionHeading = element('div', 'event-exception-heading');
+        const copy = element('button', 'exception-copy', t('copy'));
+        copy.type = 'button';
+        copy.setAttribute('aria-label', t('copyException'));
+        copy.addEventListener('click', async () => {
+          const lines = [];
+          for (let error = event.exception; error; error = error.innerException) {
+            lines.push(`${error.type}: ${error.message}`);
+            if (error.stackTrace) lines.push(error.stackTrace);
+          }
+          try {
+            await navigator.clipboard.writeText(lines.join('\n\n'));
+            copy.textContent = t('copied');
+          } catch {
+            copy.textContent = t('copyFailed');
+          }
+          setTimeout(() => { copy.textContent = t('copy'); }, 2000);
+        });
+        exceptionHeading.append(element('strong', '', t('exception')), copy);
+        errorSummary.append(exceptionHeading,
+          element('p', '', `${event.exception.type}: ${event.exception.message}`));
+        if (event.exception.stackTrace) {
+          const stack = element('details', 'diagnostic-stack-details');
+          stack.append(element('summary', '', 'Stack trace'),
+            element('pre', 'diagnostic-stack', event.exception.stackTrace));
+          errorSummary.appendChild(stack);
+        }
+        content.appendChild(errorSummary);
       }
       if (event.exception?.innerException || Object.keys(event.data || {}).length) {
         const diagnostics = element('section', 'settings-panel');

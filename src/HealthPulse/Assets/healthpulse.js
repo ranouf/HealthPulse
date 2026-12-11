@@ -1,4 +1,3 @@
-// Adapted from Emprez-Fullstack/src/server/src/resources/healthcheck-ui.js (origin/main).
 (() => {
   const root = document.querySelector('main');
   const statusUrl = root.dataset.statusUrl;
@@ -21,7 +20,7 @@
   let samples = load(samplesKey, {});
   let monitors = [];
   let selectedKey = null;
-  const expandedGroups = new Map([['servlet', true], ['job', true], ['provider', true]]);
+  const expandedGroups = new Map([['check', true], ['provider', true]]);
   let refreshSeconds = 30;
   let refreshTimer;
   let checking = false;
@@ -106,7 +105,7 @@
   function renderList() {
     const query = search.value.trim().toLocaleLowerCase(locale);
     monitorList.replaceChildren();
-    for (const [kind, heading] of [['servlet', 'API'], ['job', t('jobs')], ['provider', t('externalServices')]]) {
+    for (const [kind, heading] of [['check', t('controls')], ['provider', t('externalServices')]]) {
       const items = monitors.filter(monitor => monitor.kind === kind &&
         monitor.name.toLocaleLowerCase(locale).includes(query));
       if (!items.length) continue;
@@ -126,12 +125,7 @@
         top.append(element('span', `status-dot ${monitor.state}`),
           element('span', 'monitor-name', monitor.name));
         button.appendChild(top);
-        if (monitor.kind === 'job') {
-          button.appendChild(element('span', 'monitor-note',
-            monitor.enabled ? t('executionUnverified') : t('disabledOnApp')));
-        } else {
-          button.appendChild(sampleBars(monitor));
-        }
+        button.appendChild(sampleBars(monitor));
         button.addEventListener('click', () => {
           selectedKey = monitor.key;
           renderList();
@@ -151,7 +145,7 @@
   }
 
   function renderChart(monitor) {
-    if (monitor.kind !== 'servlet') return null;
+    if (monitor.kind !== 'check') return null;
     const points = (samples[monitor.key] || []).filter(item =>
       Number.isFinite(item.duration));
     if (points.length < 2) return null;
@@ -257,46 +251,26 @@
     }
     const heading = element('div', 'detail-heading');
     const title = element('div');
-    title.appendChild(element('p', 'eyebrow', monitor.kind === 'servlet' ? 'API' :
-      monitor.kind === 'job' ? t('plannedJob') : t('externalService')));
+    title.appendChild(element('p', 'eyebrow', monitor.kind === 'check' ? t('check') : t('externalService')));
     const titleLine = element('div', 'detail-title-line');
     titleLine.appendChild(element('h2', '', monitor.name));
-    if (monitor.swaggerUrl) {
-      const link = element('a', 'swagger-link');
-      link.href = monitor.swaggerUrl;
-      link.target = '_blank';
-      link.rel = 'noopener noreferrer';
-      link.setAttribute('aria-label', t('openSwagger', { name: monitor.name }));
-      const icon = element('span', 'swagger-link-icon', '↗');
-      icon.setAttribute('aria-hidden', 'true');
-      link.append(icon, element('span', '', 'Swagger UI'));
-      titleLine.appendChild(link);
-    }
     title.appendChild(titleLine);
-    heading.append(title, statusBadge(monitor.state,
-      monitor.kind === 'job' && !monitor.enabled ? t('disabled') : undefined));
+    heading.append(title, statusBadge(monitor.state));
     const description = element('p', 'detail-description', monitor.description);
     const metrics = element('div', 'metrics');
-    if (monitor.kind === 'job') {
-      metrics.append(metric(t('switch'), monitor.enabled ? t('enabled') : t('disabledShort')),
-        metric(t('execution'), t('unverifiedFeminine')), metric(t('host'), t('thisApp')));
-    } else {
-      metrics.append(metric(t('lastCheck'), new Date(monitor.checkedAt).toLocaleString(locale)),
-        metric(monitor.kind === 'servlet' ? t('responseTime') : t('configuration'),
-          monitor.kind === 'servlet' ? `${monitor.duration} ms` : monitor.configuration),
-        metric(monitor.kind === 'servlet' ? t('stateSince') : t('connection'),
-          monitor.kind === 'servlet' ? monitor.since : monitor.connection));
-    }
+    metrics.append(metric(t('lastCheck'), new Date(monitor.checkedAt).toLocaleString(locale)),
+      metric(monitor.kind === 'check' ? t('responseTime') : t('configuration'),
+        monitor.kind === 'check' ? `${monitor.duration} ms` : monitor.configuration),
+      metric(monitor.kind === 'check' ? t('stateSince') : t('connection'),
+        monitor.kind === 'check' ? monitor.since : monitor.connection));
     const timeline = element('section', 'timeline-panel');
     timeline.append(element('h3', '', t('latestChecks')), sampleBars(monitor, true),
       element('p', 'muted', t('observedHere')));
     detail.replaceChildren(heading, description, metrics);
-    if (monitor.kind !== 'job') {
-      detail.appendChild(timeline);
-      const chart = renderChart(monitor);
-      if (chart) detail.appendChild(chart);
-      detail.appendChild(renderHistory(monitor));
-    }
+    detail.appendChild(timeline);
+    const chart = renderChart(monitor);
+    if (chart) detail.appendChild(chart);
+    detail.appendChild(renderHistory(monitor));
     if (monitor.kind === 'provider') {
       const settings = element('section', 'settings-panel');
       settings.appendChild(element('h3', '', t('configuration')));
@@ -310,16 +284,12 @@
   }
 
   function renderSummary() {
-    const servletItems = monitors.filter(item => item.kind === 'servlet');
-    const jobItems = monitors.filter(item => item.kind === 'job');
+    const checks = monitors.filter(item => item.kind === 'check');
     const providers = monitors.filter(item => item.kind === 'provider');
-    const firstItems = servletItems.length ? servletItems : jobItems;
-    const firstCount = servletItems.length ?
-      servletItems.filter(item => item.state === 'healthy').length :
-      jobItems.filter(item => item.enabled).length;
+    const healthyChecks = checks.filter(item => item.state === 'healthy').length;
     const available = providers.filter(item => item.state === 'healthy').length;
     const failed = monitors.filter(item => item.state === 'unhealthy').length;
-    const values = [[firstCount, servletItems.length ? t('healthyChecks') : t('activeJobs'), firstItems.length],
+    const values = [[healthyChecks, t('healthyChecks'), checks.length],
       [available, t('connectedServices'), providers.length], [failed, t('failures'), null]];
     values.forEach(([count, label, total], index) => {
       const card = summary.children[index] || element('div', 'summary-card');
@@ -341,22 +311,17 @@
       const response = await fetch(statusUrl, { cache: 'no-store' });
       if (!response.ok) throw new Error(`HTTP ${response.status}`);
       const inventory = await response.json();
-      const servlets = inventory.servlets;
+      const checks = inventory.checks;
       const now = Date.now();
-      monitors = servlets.map(servlet => ({
-        kind: 'servlet', key: `servlet:${servlet.name}`, name: servlet.name,
-        state: servlet.state,
-        descriptionKey: servlet.state === 'healthy' ? 'checkSuccess' :
-          servlet.state === 'degraded' ? 'checkDegraded' : 'checkUnavailable',
-        description: t(servlet.state === 'healthy' ? 'checkSuccess' :
-          servlet.state === 'degraded' ? 'checkDegraded' : 'checkUnavailable'),
-        duration: servlet.duration, checkedAt: now, since: '',
-      })).concat((inventory.jobs || []).map(job => ({
-        kind: 'job', key: `job:${job.name}`, name: job.name,
-        state: job.enabled ? 'degraded' : 'unknown',
-        description: job.enabled ? t('configuredButUnverified') : t('disabledOnApp'),
-        enabled: job.enabled, setting: job.setting,
-      })), inventory.providers.map(provider => {
+      monitors = checks.map(check => ({
+        kind: 'check', key: `check:${check.name}`, name: check.name,
+        state: check.state,
+        descriptionKey: check.state === 'healthy' ? 'checkSuccess' :
+          check.state === 'degraded' ? 'checkDegraded' : 'checkUnavailable',
+        description: t(check.state === 'healthy' ? 'checkSuccess' :
+          check.state === 'degraded' ? 'checkDegraded' : 'checkUnavailable'),
+        duration: check.duration, checkedAt: now, since: '',
+      })).concat(inventory.providers.map(provider => {
         const [state, descriptionKey] = providerHealth(provider);
         return {
           kind: 'provider', key: `provider:${provider.name}`, name: provider.name,
@@ -370,8 +335,8 @@
         };
       }));
       for (const monitor of monitors) {
-        if (monitor.kind !== 'job') remember(monitor, now);
-        if (monitor.kind === 'servlet') {
+        remember(monitor, now);
+        if (monitor.kind === 'check') {
           const events = history.filter(item => item.key === monitor.key ||
             !item.key && item.name === monitor.name);
           monitor.since = events.length && events[0].state === monitor.state ?

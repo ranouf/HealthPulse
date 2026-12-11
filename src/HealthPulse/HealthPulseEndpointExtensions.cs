@@ -9,12 +9,17 @@ using Microsoft.Extensions.Options;
 
 namespace HealthPulse;
 
+/// <summary>Registers and maps the protected HealthPulse dashboard.</summary>
 public static class HealthPulseEndpointExtensions
 {
     private static readonly Lazy<string> DashboardScript = new(() => ReadAsset("healthpulse.js"));
     private static readonly Lazy<string> TranslationScript = new(() => ReadAsset("healthpulse-i18n.js"));
     private static readonly Lazy<string> DashboardStyle = new(() => ReadAsset("healthpulse.css"));
 
+    /// <summary>Registers the services and options needed by the dashboard.</summary>
+    /// <param name="services">Application service collection.</param>
+    /// <param name="configure">Optional dashboard configuration.</param>
+    /// <returns>The application service collection.</returns>
     public static IServiceCollection AddHealthPulseUI(
         this IServiceCollection services,
         Action<HealthPulseOptions>? configure = null)
@@ -30,6 +35,10 @@ public static class HealthPulseEndpointExtensions
         return services;
     }
 
+    /// <summary>Maps the authorized HTML page, status JSON and embedded assets.</summary>
+    /// <param name="endpoints">Application endpoint route builder.</param>
+    /// <param name="pattern">URL prefix for the dashboard; defaults to /health-ui.</param>
+    /// <returns>The authorized route group.</returns>
     public static RouteGroupBuilder MapHealthPulseUI(
         this IEndpointRouteBuilder endpoints,
         string pattern = "/health-ui")
@@ -102,7 +111,7 @@ public static class HealthPulseEndpointExtensions
         }).ToArray();
 
         return new HealthPulseSnapshot(DateTimeOffset.UtcNow.ToUnixTimeMilliseconds(),
-            report.Status.ToString(), entries, Array.Empty<object>(), providers);
+            report.Status.ToString(), entries, providers);
     }
 
     private static bool IsConfigured(string? value) =>
@@ -113,11 +122,11 @@ public static class HealthPulseEndpointExtensions
     private static string RenderHtml(string title)
     {
         var safeTitle = WebUtility.HtmlEncode(title);
-        var titleAttribute = title == "Statut des contrôles" ? " data-i18n=\"title\"" : "";
-        var defaultTitle = title == "Statut des contrôles" ? "true" : "false";
+        var titleAttribute = title == "Health check status" ? " data-i18n=\"title\"" : "";
+        var defaultTitle = title == "Health check status" ? "true" : "false";
         return $$"""
             <!doctype html>
-            <html lang="fr">
+            <html lang="en">
             <head>
               <meta charset="utf-8">
               <meta name="viewport" content="width=device-width,initial-scale=1">
@@ -131,29 +140,29 @@ public static class HealthPulseEndpointExtensions
                 <header>
                   <div class="header-title">
                     <h1{{titleAttribute}}>{{safeTitle}}</h1>
-                    <a href="status" data-i18n="jsonInventory">Inventaire JSON</a>
+                    <a href="status" data-i18n="jsonInventory">JSON inventory</a>
                   </div>
                   <div class="controls">
-                    <label for="refresh-seconds" data-i18n="refreshEvery">Actualiser toutes les</label>
+                    <label for="refresh-seconds" data-i18n="refreshEvery">Refresh every</label>
                     <input id="refresh-seconds" type="number" min="5" max="300" value="30">
-                    <span data-i18n="seconds">secondes</span>
-                    <button id="change-refresh" type="button" data-i18n="apply">Appliquer</button>
+                    <span data-i18n="seconds">seconds</span>
+                    <button id="change-refresh" type="button" data-i18n="apply">Apply</button>
                   </div>
                 </header>
-                <p id="last-check" class="muted" data-i18n="checking">Contrôle en cours…</p>
+                <p id="last-check" class="muted" data-i18n="checking">Checking health…</p>
                 <section id="initial-loading" class="initial-loading" role="status" aria-live="polite">
                   <div class="loading-spinner" aria-hidden="true"></div>
-                  <strong data-i18n="loadingTitle">Chargement des contrôles</strong>
-                  <span data-i18n="loadingSubtitle">Vérification des services…</span>
+                  <strong data-i18n="loadingTitle">Loading health checks</strong>
+                  <span data-i18n="loadingSubtitle">Checking services…</span>
                 </section>
                 <div id="dashboard-content" hidden>
                   <div id="summary" class="summary"></div>
                   <div class="dashboard">
-                    <aside class="monitor-sidebar" aria-label="Contrôles" data-i18n-aria="controls">
+                    <aside class="monitor-sidebar" aria-label="Checks" data-i18n-aria="controls">
                       <div class="sidebar-top">
-                        <h2 data-i18n="controls">Contrôles</h2>
-                        <label for="monitor-search" class="muted" data-i18n="search">Rechercher</label>
-                        <input id="monitor-search" type="search" placeholder="Nom du contrôle" data-i18n-placeholder="searchPlaceholder">
+                        <h2 data-i18n="controls">Checks</h2>
+                        <label for="monitor-search" class="muted" data-i18n="search">Search</label>
+                        <input id="monitor-search" type="search" placeholder="Check name" data-i18n-placeholder="searchPlaceholder">
                       </div>
                       <div id="monitor-list" class="monitor-list"></div>
                     </aside>
@@ -178,8 +187,7 @@ public static class HealthPulseEndpointExtensions
     private sealed record HealthPulseSnapshot(
         long CheckedAtEpochMs,
         string Status,
-        IReadOnlyList<HealthPulseCheck> Servlets,
-        IReadOnlyList<object> Jobs,
+        IReadOnlyList<HealthPulseCheck> Checks,
         IReadOnlyList<HealthPulseProviderStatus> Providers);
 
     private sealed record HealthPulseCheck(string Name, string State, double Duration);

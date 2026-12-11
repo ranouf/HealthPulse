@@ -15,7 +15,7 @@ builder.Services.AddHealthChecks()
         : HealthCheckResult.Healthy())
     .AddCheck("api", () => HealthCheckResult.Healthy());
 builder.Services.AddHealthPulseUI(options => options
-    .AddProvider("Base de données", "infrastructure", "database", configurationKeys: ["Demo:Database"])
+    .AddProvider("Database", "infrastructure", "database", configurationKeys: ["Demo:Database"])
     .AddProvider("SMTP", "messaging", configurationKeys: ["Demo:Mail"]));
 builder.Configuration["Demo:Database"] = "sample-only";
 

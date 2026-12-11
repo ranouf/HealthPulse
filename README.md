@@ -1,18 +1,22 @@
 # HealthPulse.AspNetCore
 
-Tableau de bord de santé protégé pour ASP.NET Core, adapté de l’[interface DEV d’Emprez](https://emprez-api-dev.azurewebsites.net/api-healthchecks/). Le package présente les contrôles déjà enregistrés avec `AddHealthChecks()` et un inventaire déclaratif des services externes. Il n’affiche jamais les valeurs de configuration ou les exceptions des contrôles.
+HealthPulse adds a protected health dashboard to an ASP.NET Core application. It displays checks registered with `AddHealthChecks()` and, optionally, an inventory of external providers. The dashboard shows check status, response time, recent measurements, and whether required configuration keys are present. It never returns configuration values or health check exception details.
 
-![Capture de la page de démonstration HealthPulse](docs/images/healthpulse-live.png)
+![HealthPulse dashboard](https://raw.githubusercontent.com/ranouf/HealthPulse/main/docs/images/healthpulse-en.png)
 
-Captures supplémentaires : [anglais](docs/images/healthpulse-en.png) · [japonais](docs/images/healthpulse-ja.png).
+The interface is available in English, French, and Japanese. It selects a supported language from the browser's language preferences.
 
-## Installation
+## Install
+
+HealthPulse targets **.NET 10**. Once the package is published on NuGet.org:
 
 ```bash
 dotnet add package HealthPulse.AspNetCore
 ```
 
-## Utilisation
+Until the first release is published, add a project reference to `src/HealthPulse/HealthPulse.csproj` from a checkout of this repository.
+
+## Add the dashboard
 
 ```csharp
 using HealthPulse;
@@ -20,37 +24,36 @@ using Microsoft.Extensions.Diagnostics.HealthChecks;
 
 var builder = WebApplication.CreateBuilder(args);
 
+// Keep or configure the authentication scheme used by your application.
 builder.Services.AddAuthentication("Cookies").AddCookie("Cookies");
 builder.Services.AddAuthorization();
+
+// Replace this illustrative check with one that actually tests your dependency.
 builder.Services.AddHealthChecks()
     .AddCheck("database", () => HealthCheckResult.Healthy());
 
 builder.Services.AddHealthPulseUI(options => options
-    .AddProvider("Base de données", "infrastructure", "database",
-        verifiesAuthentication: false, configurationKeys: ["ConnectionStrings:Database"]));
+    .AddProvider(
+        name: "Database",
+        category: "infrastructure",
+        healthCheckName: "database",
+        configurationKeys: ["ConnectionStrings:Database"]));
 
 var app = builder.Build();
 app.UseAuthentication();
 app.UseAuthorization();
-app.MapHealthPulseUI("/health-ui");
+app.MapHealthPulseUI();
 app.Run();
 ```
 
-La page est à `/health-ui/` et le JSON à `/health-ui/status`. Les deux routes exigent un utilisateur autorisé par la politique ASP.NET Core par défaut. Configurer cette politique et restreindre l’accès réseau suivant l’application. Un contrôle de santé utilisable par un équilibreur de charge peut être exposé séparément avec `MapHealthChecks`.
+Your application must provide a sign-in flow for its authentication scheme. Users authorized by its default ASP.NET Core authorization policy can open `/health-ui/`; `/health-ui/status` returns JSON. The page and its assets also require authorization. `healthCheckName` must exactly match a registered check name. HealthPulse does not install or configure a health check implementation for your dependencies.
 
-Le tableau de bord choisit automatiquement le français, l’anglais ou le japonais selon la langue préférée du navigateur (`navigator.languages`; `ja` est le code standard du japonais). Si aucune de ces langues n’est annoncée, il utilise l’anglais. Les noms des contrôles et des fournisseurs, définis par l’application hôte, restent tels qu’enregistrés. Le lien JSON se trouve sous le titre; la phrase explicative en bas de page a été retirée. Les contrôles sont actualisés toutes les 30 secondes par défaut; l’utilisateur peut choisir de 5 à 300 secondes. Les dernières mesures et les changements d’état sont enregistrés seulement dans le navigateur.
+For real SQL Server, PostgreSQL, Redis, HTTP, and messaging checks, see the [health check package list](https://github.com/ranouf/HealthPulse/blob/main/docs/HEALTH_CHECK_PACKAGES.md).
 
-Le nom `healthCheckName` doit correspondre au nom enregistré avec `AddCheck`. Si aucun contrôle n’est associé, la connexion reste `Not verified`. La propriété `verifiesAuthentication` doit être définie à `true` uniquement si le contrôle prouve effectivement l’authentification auprès du fournisseur.
+## Learn more
 
-## Développement et publication
+- [Usage guide](https://github.com/ranouf/HealthPulse/blob/main/docs/USAGE.md): setup, provider states, authorization, JSON, localization, and local demo.
+- [Health check packages](https://github.com/ranouf/HealthPulse/blob/main/docs/HEALTH_CHECK_PACKAGES.md): widely used integrations and an example.
+- [Changelog](https://github.com/ranouf/HealthPulse/blob/main/CHANGELOG.md) and [contributing guide](https://github.com/ranouf/HealthPulse/blob/main/CONTRIBUTING.md).
 
-```bash
-dotnet restore HealthPulse.slnx
-dotnet format HealthPulse.slnx --verify-no-changes --no-restore
-dotnet build HealthPulse.slnx --configuration Release --no-restore -warnaserror
-dotnet test tests/HealthPulse.Tests/HealthPulse.Tests.csproj --configuration Release --no-build --no-restore
-node --test tests/i18n.test.mjs
-dotnet pack src/HealthPulse/HealthPulse.csproj --configuration Release --no-build --no-restore --output artifacts
-```
-
-Le workflow de validation exécute ces étapes sur chaque PR. Pour publier, configurer sur NuGet.org une politique Trusted Publishing pour le propriétaire `ranouf`, le dépôt `HealthPulse`, le workflow `publish-nuget.yml` et le package `HealthPulse.AspNetCore`, puis pousser un tag correspondant à la version de `src/HealthPulse/HealthPulse.csproj`, par exemple `v0.1.0`. GitHub Actions obtient une clé NuGet.org temporaire avec OIDC; aucun secret NuGet permanent n’est nécessaire. Le workflow publie le package et les symboles sur NuGet.org et GitHub Packages (`ranouf`). Voir [le plan détaillé](docs/PLAN.md).
+HealthPulse is licensed under [MIT](https://github.com/ranouf/HealthPulse/blob/main/LICENSE).

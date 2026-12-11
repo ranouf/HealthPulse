@@ -1,0 +1,135 @@
+name: Publish NuGet
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Existing version tag to retry (vX.Y.Z)
+        required: true
+        type: string
+
+permissions:
+  contents: write
+  id-token: write
+  packages: write
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout release commit
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.tag || github.sha }}
+          fetch-depth: 0
+
+      - name: Setup .NET 10
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+          cache: true
+          cache-dependency-path: '**/*.csproj'
+
+      - name: Determine release version
+        id: release
+        shell: bash
+        env:
+          RETRY_TAG: ${{ inputs.tag }}
+        run: |
+          set -euo pipefail
+          if [[ -n "$RETRY_TAG" ]]; then
+            [[ "$RETRY_TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "Expected vX.Y.Z tag"; exit 1; }
+            git rev-parse "refs/tags/$RETRY_TAG" >/dev/null
+            version="${RETRY_TAG#v}"
+            tag="$RETRY_TAG"
+          else
+            [[ "${GITHUB_REF}" == "refs/heads/main" ]] || { echo "Releases must start from main"; exit 1; }
+            version=$(python scripts/release_version.py src/HealthPulse/HealthPulse.csproj)
+            tag="v$version"
+            if git rev-parse -q --verify "refs/tags/$tag" >/dev/null; then
+              echo "Release tag $tag already exists"; exit 1
+            fi
+          fi
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+
+      - name: Prepare release notes
+        env:
+          RELEASE_VERSION: ${{ steps.release.outputs.version }}
+        run: |
+          python scripts/release_notes.py "$RELEASE_VERSION" --output release-notes.md
+          {
+            echo 'PackageReleaseNotes<<HEALTHPULSE_RELEASE_NOTES'
+            cat release-notes.md
+            echo 'HEALTHPULSE_RELEASE_NOTES'
+          } >> "$GITHUB_ENV"
+
+      - name: Restore
+        run: dotnet restore HealthPulse.slnx --warnaserror
+
+      - name: Build
+        run: dotnet build HealthPulse.slnx --configuration Release --no-restore -warnaserror -p:ContinuousIntegrationBuild=true -p:Version=${{ steps.release.outputs.version }}
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Test UI text
+        run: node --test tests/i18n.test.mjs
+
+      - name: Test release versioning
+        run: python -m unittest discover -s tests -p 'test_release*.py'
+
+      - name: Test
+        run: dotnet test tests/HealthPulse.Tests/HealthPulse.Tests.csproj --configuration Release --no-build --no-restore -p:Version=${{ steps.release.outputs.version }}
+
+      - name: Pack
+        run: dotnet pack src/HealthPulse/HealthPulse.csproj --configuration Release --no-build --no-restore --output artifacts -p:Version=${{ steps.release.outputs.version }}
+
+      - name: Upload package
+        uses: actions/upload-artifact@v4
+        with:
+          name: healthpulse-nuget
+          path: artifacts/*.*nupkg
+          if-no-files-found: error
+
+      - name: Tag validated release
+        if: ${{ github.event_name == 'push' }}
+        env:
+          RELEASE_TAG: ${{ steps.release.outputs.tag }}
+        run: |
+          git tag "$RELEASE_TAG"
+          git push origin "refs/tags/$RELEASE_TAG"
+
+      - name: Request short-lived NuGet.org key
+        uses: NuGet/login@v1
+        id: nuget_login
+        with:
+          user: ranouf
+
+      - name: Publish to NuGet.org
+        env:
+          NUGET_API_KEY: ${{ steps.nuget_login.outputs.NUGET_API_KEY }}
+        run: dotnet nuget push 'artifacts/*.nupkg' --source https://api.nuget.org/v3/index.json --api-key "$NUGET_API_KEY" --skip-duplicate
+
+      - name: Configure GitHub Packages
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: dotnet nuget add source https://nuget.pkg.github.com/ranouf/index.json --name github --username "$GITHUB_ACTOR" --password "$GITHUB_TOKEN" --store-password-in-clear-text
+
+      - name: Publish to GitHub Packages
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: dotnet nuget push 'artifacts/*.nupkg' --source github --api-key "$GITHUB_TOKEN" --skip-duplicate --no-symbols
+
+      - name: Create GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ${{ steps.release.outputs.tag }}
+        run: |
+          if ! gh release view "$RELEASE_TAG" >/dev/null 2>&1; then
+            gh release create "$RELEASE_TAG" --title "$RELEASE_TAG" --notes-file release-notes.md --verify-tag
+          fi

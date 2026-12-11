@@ -1,0 +1,31 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Version>0.1.0</Version>
+    <PackageId>HealthPulse.AspNetCore</PackageId>
+    <Authors>ranouf</Authors>
+    <Description>Protected health overview UI for ASP.NET Core applications.</Description>
+    <Copyright>Copyright (c) 2026 ranouf</Copyright>
+    <PackageProjectUrl>https://github.com/ranouf/HealthPulse</PackageProjectUrl>
+    <PackageLicenseExpression>MIT</PackageLicenseExpression>
+    <PackageIcon>healthpulse.png</PackageIcon>
+    <PackageTags>healthcheck;aspnetcore;monitoring;dashboard</PackageTags>
+    <PackageReadmeFile>README.md</PackageReadmeFile>
+    <RepositoryUrl>https://github.com/ranouf/HealthPulse</RepositoryUrl>
+    <RepositoryType>git</RepositoryType>
+    <IncludeSymbols>true</IncludeSymbols>
+    <SymbolPackageFormat>snupkg</SymbolPackageFormat>
+    <EmbedUntrackedSources>true</EmbedUntrackedSources>
+    <PublishRepositoryUrl>true</PublishRepositoryUrl>
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+    <EnablePackageValidation>true</EnablePackageValidation>
+  </PropertyGroup>
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+    <EmbeddedResource Include="Assets/*" />
+    <None Include="../../README.md" Pack="true" PackagePath="/" Link="README.md" />
+    <None Include="../../assets/healthpulse.png" Pack="true" PackagePath="/" Link="healthpulse.png" />
+  </ItemGroup>
+</Project>

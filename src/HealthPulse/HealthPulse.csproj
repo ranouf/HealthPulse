@@ -7,6 +7,10 @@
     <PackageId>HealthPulse.AspNetCore</PackageId>
     <Authors>ranouf</Authors>
     <Description>Protected health overview UI for ASP.NET Core applications.</Description>
+    <Copyright>Copyright (c) 2026 ranouf</Copyright>
+    <PackageProjectUrl>https://github.com/ranouf/HealthPulse</PackageProjectUrl>
+    <PackageLicenseExpression>MIT</PackageLicenseExpression>
+    <PackageReleaseNotes>Initial release: protected health check dashboard, provider inventory, French/English/Japanese UI, and JSON status endpoint.</PackageReleaseNotes>
     <PackageTags>healthcheck;aspnetcore;monitoring;dashboard</PackageTags>
     <PackageReadmeFile>README.md</PackageReadmeFile>
     <RepositoryUrl>https://github.com/ranouf/HealthPulse</RepositoryUrl>
@@ -15,6 +19,8 @@
     <SymbolPackageFormat>snupkg</SymbolPackageFormat>
     <EmbedUntrackedSources>true</EmbedUntrackedSources>
     <PublishRepositoryUrl>true</PublishRepositoryUrl>
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+    <EnablePackageValidation>true</EnablePackageValidation>
   </PropertyGroup>
   <ItemGroup>
     <FrameworkReference Include="Microsoft.AspNetCore.App" />

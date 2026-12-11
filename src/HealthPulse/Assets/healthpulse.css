@@ -1,4 +1,3 @@
-/* Adapted from Emprez-Fullstack monitoring-common.css and HealthOverviewServlet (origin/main). */
 :root{color-scheme:light;--surface:#fff;--page:#f6f8fa;--text:#273643;--muted:#667784;--border:#e0e7ed;--green:#29825d;--red:#c5483c;--blue:#0758a4}
 *{box-sizing:border-box}
 body{margin:0;background:var(--page);color:var(--text);font:16px system-ui,sans-serif}

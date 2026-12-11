@@ -54,20 +54,23 @@ public sealed class HealthPulseEndpointTests
         var json = await jsonResponse.Content.ReadAsStringAsync();
         Assert.Equal(HttpStatusCode.OK, jsonResponse.StatusCode);
         Assert.Contains("Unhealthy", json);
+        Assert.Contains("\"checks\"", json);
+        Assert.DoesNotContain("\"servlets\"", json);
+        Assert.DoesNotContain("\"jobs\"", json);
         Assert.Contains("not_configured", json);
         Assert.Contains("\"state\":\"unhealthy\"", json);
         Assert.DoesNotContain("do-not-expose-this-secret", json);
         Assert.Equal("no-store", jsonResponse.Headers.CacheControl?.ToString());
 
         var html = await client.GetStringAsync("/health-ui/");
-        Assert.Contains("Statut des contrôles", WebUtility.HtmlDecode(html));
+        Assert.Contains("Health check status", WebUtility.HtmlDecode(html));
         Assert.Contains("monitor-search", html);
         Assert.Contains("i18n.js", html);
-        Assert.Contains("Inventaire JSON", html);
+        Assert.Contains("JSON inventory", html);
         Assert.Matches("(?s)<div class=\"header-title\">\\s*<h1[^>]*>.*?</h1>\\s*<a href=\"status\"", html);
         Assert.DoesNotContain("do-not-expose-this-secret", html);
         Assert.DoesNotContain("<Storage>", html);
-        Assert.DoesNotContain("Les changements d'état observés", html);
+        Assert.DoesNotContain("The status changes observed", html);
         Assert.Contains("monitor-sidebar", await client.GetStringAsync("/health-ui/app.css"));
         Assert.Contains("ヘルスチェックの状態", await client.GetStringAsync("/health-ui/i18n.js"));
     }

@@ -1,8 +1,8 @@
 # Changelog
 
-Notable changes to HealthPulse.AspNetCore are recorded here. Versions follow [Semantic Versioning](https://semver.org/).
+Notable changes to HealthPulse.AspNetCore are recorded here. The major number is changed manually, the minor number advances after each merged PR, and the patch number follows the commit count. These numbers do not encode Semantic Versioning compatibility guarantees.
 
-## [0.1.0] - Unreleased
+## Unreleased
 
 ### Added
 

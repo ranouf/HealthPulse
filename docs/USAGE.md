@@ -225,10 +225,6 @@ The next screenshot shows a real **Main SQL** change from Healthy to Failed. The
 
 ![Main SQL status change details with exception and Copy button](images/healthpulse-status-change-sql-final.jpg)
 
-Select **Main SQL** and **View diagnostics** to inspect its current exception in the right-side overlay:
-
-![Main SQL diagnostics in the right-side overlay, including the SqlException](images/healthpulse-sql-diagnostics.jpg)
-
 The graph tooltip below shows a failed HTTP check sample. It appears near the point, flips away from the chart edges, and does not intercept pointer movement:
 
 ![Graph tooltip beside the failed measurement](images/healthpulse-chart-tooltip.jpg)

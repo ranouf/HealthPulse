@@ -35,6 +35,9 @@ jobs:
         with:
           node-version: '22'
 
+      - name: Test release versioning
+        run: python -m unittest discover -s tests -p 'test_release_version.py'
+
       - name: Test UI text
         run: node --test tests/i18n.test.mjs
 

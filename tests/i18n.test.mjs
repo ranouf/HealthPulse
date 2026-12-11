@@ -52,3 +52,20 @@ test('all dashboard translation keys exist in each language', () => {
     for (const key of keys) assert.notEqual(t(key), key, `${language}: ${key}`);
   }
 });
+
+test('known health check labels follow the browser language', () => {
+  const labelKeys = [
+    'checkSqlServer', 'checkPostgreSql', 'checkRedis', 'checkMySql',
+    'checkMongoDb', 'checkHttpEndpoint', 'checkCosmosDb', 'checkAzureBlobStorage'
+  ];
+  for (const [language, sqlServer, cosmos] of [
+    ['en-US', 'SQL Server database', 'Azure Cosmos DB database'],
+    ['fr-CA', 'Base de données SQL Server', 'Base de données Azure Cosmos DB'],
+    ['ja-JP', 'SQL Server データベース', 'Azure Cosmos DB データベース']
+  ]) {
+    const { t } = load([language]);
+    assert.equal(t('checkSqlServer'), sqlServer);
+    assert.equal(t('checkCosmosDb'), cosmos);
+    for (const key of labelKeys) assert.notEqual(t(key), key, `${language}: ${key}`);
+  }
+});

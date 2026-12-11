@@ -314,7 +314,8 @@
       const checks = inventory.checks;
       const now = Date.now();
       monitors = checks.map(check => ({
-        kind: 'check', key: `check:${check.name}`, name: check.name,
+        kind: 'check', key: `check:${check.name}`,
+        name: check.labelKey ? t(check.labelKey) : check.name,
         state: check.state,
         descriptionKey: check.state === 'healthy' ? 'checkSuccess' :
           check.state === 'degraded' ? 'checkDegraded' : 'checkUnavailable',

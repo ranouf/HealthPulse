@@ -1,88 +1,65 @@
-# Health check packages that work with HealthPulse
+# Health check packages for ASP.NET Core
 
-HealthPulse displays checks registered with ASP.NET Core's `AddHealthChecks()`. It does not depend on a specific health check provider. Install the packages that test the services your application actually uses, register their checks with stable names, and optionally associate those names with HealthPulse providers.
+HealthPulse displays every check registered with `AddHealthChecks()`. Install the packages that match your application's dependencies, register their checks, and call `AddHealthPulseUI()`. HealthPulse does not need package-specific adapters or references to these packages.
 
-The following widely used integrations are selected from the high-download `AspNetCore.HealthChecks.*` packages on NuGet.org. This is a starting list, not a fixed ranking; download counts and package versions change. Check each package's NuGet page for its latest version and target-framework compatibility before installing it.
+This is the complete **check package** list published in the [Xabaril health checks catalog](https://github.com/Xabaril/AspNetCore.Diagnostics.HealthChecks#health-checks) as reviewed in December 2026. It is a snapshot of that catalog, not a claim to include every health check package by every NuGet publisher. For packages added later or published by other authors, [search NuGet.org](https://www.nuget.org/packages?q=healthcheck). Check each package's current version and framework compatibility before installation. UI, storage, publisher, and metrics packages are separate from packages that implement dependency checks.
 
-| Dependency to test | NuGet package | Typical use |
+## Complete Xabaril check catalog
+
+Every package in this table has the `AspNetCore.HealthChecks.` prefix. The links open its NuGet.org page.
+
+| Area | NuGet packages |
+| --- | --- |
+| Application | [ApplicationStatus](https://www.nuget.org/packages/AspNetCore.HealthChecks.ApplicationStatus/), [Dapr](https://www.nuget.org/packages/AspNetCore.HealthChecks.Dapr/), [Hangfire](https://www.nuget.org/packages/AspNetCore.HealthChecks.Hangfire/), [Kubernetes](https://www.nuget.org/packages/AspNetCore.HealthChecks.Kubernetes/), [OpenIdConnectServer](https://www.nuget.org/packages/AspNetCore.HealthChecks.OpenIdConnectServer/), [SignalR](https://www.nuget.org/packages/AspNetCore.HealthChecks.SignalR/), [System](https://www.nuget.org/packages/AspNetCore.HealthChecks.System/) |
+| AWS | [Aws.S3](https://www.nuget.org/packages/AspNetCore.HealthChecks.Aws.S3/), [Aws.SecretsManager](https://www.nuget.org/packages/AspNetCore.HealthChecks.Aws.SecretsManager/), [Aws.Sns](https://www.nuget.org/packages/AspNetCore.HealthChecks.Aws.Sns/), [Aws.Sqs](https://www.nuget.org/packages/AspNetCore.HealthChecks.Aws.Sqs/), [Aws.SystemsManager](https://www.nuget.org/packages/AspNetCore.HealthChecks.Aws.SystemsManager/), [DynamoDB](https://www.nuget.org/packages/AspNetCore.HealthChecks.DynamoDB/) |
+| Azure | [Azure.Data.Tables](https://www.nuget.org/packages/AspNetCore.HealthChecks.Azure.Data.Tables/), [Azure.IoTHub](https://www.nuget.org/packages/AspNetCore.HealthChecks.Azure.IoTHub/), [Azure.KeyVault.Secrets](https://www.nuget.org/packages/AspNetCore.HealthChecks.Azure.KeyVault.Secrets/), [Azure.Messaging.EventHubs](https://www.nuget.org/packages/AspNetCore.HealthChecks.Azure.Messaging.EventHubs/), [Azure.Storage.Blobs](https://www.nuget.org/packages/AspNetCore.HealthChecks.Azure.Storage.Blobs/), [Azure.Storage.Files.Shares](https://www.nuget.org/packages/AspNetCore.HealthChecks.Azure.Storage.Files.Shares/), [Azure.Storage.Queues](https://www.nuget.org/packages/AspNetCore.HealthChecks.Azure.Storage.Queues/), [AzureApplicationInsights](https://www.nuget.org/packages/AspNetCore.HealthChecks.AzureApplicationInsights/), [AzureDigitalTwin](https://www.nuget.org/packages/AspNetCore.HealthChecks.AzureDigitalTwin/), [AzureKeyVault](https://www.nuget.org/packages/AspNetCore.HealthChecks.AzureKeyVault/), [AzureSearch](https://www.nuget.org/packages/AspNetCore.HealthChecks.AzureSearch/), [AzureServiceBus](https://www.nuget.org/packages/AspNetCore.HealthChecks.AzureServiceBus/), [AzureStorage](https://www.nuget.org/packages/AspNetCore.HealthChecks.AzureStorage/), [CosmosDb](https://www.nuget.org/packages/AspNetCore.HealthChecks.CosmosDb/), [DocumentDb](https://www.nuget.org/packages/AspNetCore.HealthChecks.DocumentDb/) |
+| Google Cloud | [Gcp.CloudFirestore](https://www.nuget.org/packages/AspNetCore.HealthChecks.Gcp.CloudFirestore/) |
+| Databases and search | [ArangoDb](https://www.nuget.org/packages/AspNetCore.HealthChecks.ArangoDb/), [ClickHouse](https://www.nuget.org/packages/AspNetCore.HealthChecks.ClickHouse/), [Elasticsearch](https://www.nuget.org/packages/AspNetCore.HealthChecks.Elasticsearch/), [Gremlin](https://www.nuget.org/packages/AspNetCore.HealthChecks.Gremlin/), [InfluxDB](https://www.nuget.org/packages/AspNetCore.HealthChecks.InfluxDB/), [Milvus](https://www.nuget.org/packages/AspNetCore.HealthChecks.Milvus/), [MongoDb](https://www.nuget.org/packages/AspNetCore.HealthChecks.MongoDb/), [MySql](https://www.nuget.org/packages/AspNetCore.HealthChecks.MySql/), [Npgsql](https://www.nuget.org/packages/AspNetCore.HealthChecks.Npgsql/), [Oracle](https://www.nuget.org/packages/AspNetCore.HealthChecks.Oracle/), [Qdrant](https://www.nuget.org/packages/AspNetCore.HealthChecks.Qdrant/), [RavenDB](https://www.nuget.org/packages/AspNetCore.HealthChecks.RavenDB/), [Redis](https://www.nuget.org/packages/AspNetCore.HealthChecks.Redis/), [Solr](https://www.nuget.org/packages/AspNetCore.HealthChecks.Solr/), [SqLite](https://www.nuget.org/packages/AspNetCore.HealthChecks.SqLite/), [SqlServer](https://www.nuget.org/packages/AspNetCore.HealthChecks.SqlServer/), [SurrealDb](https://www.nuget.org/packages/AspNetCore.HealthChecks.SurrealDb/) |
+| Messaging and events | [EventStore](https://www.nuget.org/packages/AspNetCore.HealthChecks.EventStore/), [EventStore.gRPC](https://www.nuget.org/packages/AspNetCore.HealthChecks.EventStore.gRPC/), [IbmMQ](https://www.nuget.org/packages/AspNetCore.HealthChecks.IbmMQ/), [Kafka](https://www.nuget.org/packages/AspNetCore.HealthChecks.Kafka/), [Nats](https://www.nuget.org/packages/AspNetCore.HealthChecks.Nats/), [RabbitMQ](https://www.nuget.org/packages/AspNetCore.HealthChecks.RabbitMQ/) |
+| Network and external APIs | [Consul](https://www.nuget.org/packages/AspNetCore.HealthChecks.Consul/), [Network](https://www.nuget.org/packages/AspNetCore.HealthChecks.Network/), [SendGrid](https://www.nuget.org/packages/AspNetCore.HealthChecks.SendGrid/), [Uris](https://www.nuget.org/packages/AspNetCore.HealthChecks.Uris/) |
+
+Other publishers also provide health checks. For example, Microsoft's [Entity Framework Core health check package](https://www.nuget.org/packages/Microsoft.Extensions.Diagnostics.HealthChecks.EntityFrameworkCore/) adds `AddDbContextCheck`, and [NetEvolve.HealthChecks](https://www.nuget.org/packages/NetEvolve.HealthChecks/) has its own integrations. Any implementation registered with ASP.NET Core's health check service is visible in HealthPulse. Use the [live NuGet.org search](https://www.nuget.org/packages?q=healthcheck) for the changing, ecosystem-wide list.
+
+## Automatic localized labels
+
+HealthPulse reads the actual registered check names from `HealthCheckService` on each refresh. The following **default names** receive a display label in English, French, or Japanese. The original name remains in JSON and is used as the stable check identity.
+
+| Package | Default check name | Display label in English |
 | --- | --- | --- |
-| SQL Server | [AspNetCore.HealthChecks.SqlServer](https://www.nuget.org/packages/AspNetCore.HealthChecks.SqlServer/) | Run a database connection/query check. |
-| HTTP endpoints | [AspNetCore.HealthChecks.Uris](https://www.nuget.org/packages/AspNetCore.HealthChecks.Uris/) | Check an upstream HTTP or HTTPS endpoint. |
-| Redis | [AspNetCore.HealthChecks.Redis](https://www.nuget.org/packages/AspNetCore.HealthChecks.Redis/) | Verify a Redis dependency. |
-| PostgreSQL | [AspNetCore.HealthChecks.NpgSql](https://www.nuget.org/packages/AspNetCore.HealthChecks.NpgSql/) | Verify a PostgreSQL database. |
-| MongoDB | [AspNetCore.HealthChecks.MongoDb](https://www.nuget.org/packages/AspNetCore.HealthChecks.MongoDb/) | Verify a MongoDB deployment. |
-| MySQL | [AspNetCore.HealthChecks.MySql](https://www.nuget.org/packages/AspNetCore.HealthChecks.MySql/) | Verify a MySQL database. |
-| RabbitMQ | [AspNetCore.HealthChecks.Rabbitmq](https://www.nuget.org/packages/AspNetCore.HealthChecks.Rabbitmq/) | Verify a message broker. |
-| Azure Service Bus | [AspNetCore.HealthChecks.AzureServiceBus](https://www.nuget.org/packages/AspNetCore.HealthChecks.AzureServiceBus/) | Verify queues or topics used by the application. |
-| Host resources | [AspNetCore.HealthChecks.System](https://www.nuget.org/packages/AspNetCore.HealthChecks.System/) | Check host resources such as disk space or memory. |
+| `AspNetCore.HealthChecks.SqlServer` | `sqlserver` | SQL Server database |
+| `AspNetCore.HealthChecks.Npgsql` | `npgsql` | PostgreSQL database |
+| `AspNetCore.HealthChecks.Redis` | `redis` | Redis cache |
+| `AspNetCore.HealthChecks.MySql` | `mysql` | MySQL database |
+| `AspNetCore.HealthChecks.MongoDb` | `mongodb` | MongoDB database |
+| `AspNetCore.HealthChecks.Uris` | `uri-group` | HTTP endpoint |
+| `AspNetCore.HealthChecks.CosmosDb` | `azure_cosmosdb` | Azure Cosmos DB database |
+| `AspNetCore.HealthChecks.Azure.Storage.Blobs` | `azure_blob_storage` | Azure Blob Storage |
 
-The [AspNetCore.Diagnostics.HealthChecks source and documentation](https://github.com/Xabaril/AspNetCore.Diagnostics.HealthChecks) explain each integration's registration options. The [ASP.NET Core health checks documentation](https://learn.microsoft.com/en-us/aspnet/core/host-and-deploy/health-checks) covers custom checks and probe endpoints. HealthPulse supplies the dashboard, so you only need provider packages for the dependencies you want to test.
+Other checks still appear automatically, using their registered names. If you set a custom name, HealthPulse displays that name exactly as registered. These labels describe check types; they do not infer connection strings, credentials, or authentication status.
 
-## Example: SQL Server
+## Register common checks
 
-Install the SQL Server health check package alongside HealthPulse:
+Install the packages you use:
 
 ```bash
 dotnet add package AspNetCore.HealthChecks.SqlServer
-```
-
-Then register its check and give it the same name in the HealthPulse provider definition:
-
-```csharp
-using HealthPulse;
-
-var builder = WebApplication.CreateBuilder(args);
-
-builder.Services.AddHealthChecks()
-    .AddSqlServer(
-        connectionString: builder.Configuration.GetConnectionString("Database")!,
-        name: "database");
-
-builder.Services.AddHealthPulseUI(options => options
-    .AddProvider(
-        name: "Database",
-        category: "infrastructure",
-        healthCheckName: "database",
-        configurationKeys: ["ConnectionStrings:Database"]));
-```
-
-Add the authentication and `app.MapHealthPulseUI()` setup from the [usage guide](USAGE.md). Supply the connection string through a secure configuration provider. The check itself determines whether the connection succeeds; the mere presence of `ConnectionStrings:Database` does not prove connectivity.
-
-You can use another package or your own `IHealthCheck` implementation in exactly the same way. The check name you register is the name HealthPulse uses to link it to a provider.
-
-## Examples: PostgreSQL, Redis, and HTTP
-
-Install the packages for the dependencies your application uses:
-
-```bash
-dotnet add package AspNetCore.HealthChecks.NpgSql
+dotnet add package AspNetCore.HealthChecks.Npgsql
 dotnet add package AspNetCore.HealthChecks.Redis
 dotnet add package AspNetCore.HealthChecks.Uris
 ```
 
-Register each check with a stable name, then use that same name in its optional HealthPulse provider. These lines belong in your `Program.cs` before `builder.Build()`:
+Register their checks in `Program.cs` and add the dashboard:
 
 ```csharp
-builder.Services.AddHealthChecks()
-    .AddNpgSql(
-        connectionString: builder.Configuration.GetConnectionString("Postgres")!,
-        name: "postgres")
-    .AddRedis(
-        redisConnectionString: builder.Configuration.GetConnectionString("Redis")!,
-        name: "redis")
-    .AddUrlGroup(
-        uri: new Uri(builder.Configuration["Dependencies:UpstreamApiUrl"]!),
-        name: "upstream-api");
+using HealthPulse;
 
-builder.Services.AddHealthPulseUI(options => options
-    .AddProvider("PostgreSQL", "infrastructure", "postgres",
-        configurationKeys: ["ConnectionStrings:Postgres"])
-    .AddProvider("Redis", "infrastructure", "redis",
-        configurationKeys: ["ConnectionStrings:Redis"])
-    .AddProvider("Upstream API", "integration", "upstream-api",
-        configurationKeys: ["Dependencies:UpstreamApiUrl"]));
+builder.Services.AddHealthChecks()
+    .AddSqlServer(builder.Configuration.GetConnectionString("Database")!)
+    .AddNpgSql(builder.Configuration.GetConnectionString("Postgres")!)
+    .AddRedis(builder.Configuration.GetConnectionString("Redis")!)
+    .AddUrlGroup(new Uri(builder.Configuration["Dependencies:UpstreamApiUrl"]!));
+
+builder.Services.AddHealthPulseUI();
 ```
 
-Supply the connection strings and URL through your application's configuration provider. `AddHealthChecks()` runs the package checks; `AddHealthPulseUI()` displays their results. If you do not need the external provider inventory, omit the `AddProvider` calls: registered checks still appear in the **Checks** section.
-
-For MongoDB, MySQL, RabbitMQ, Azure Service Bus, and host resources, use the corresponding package links in the table above for their current registration options. Each can be displayed as a check without an `AddProvider` entry.
+These calls retain the packages' default names, so the dashboard localizes their labels based on the browser language. Supply connection strings and the URL through your application's configuration. The health check packages perform the probes; HealthPulse only displays their results. For authentication, route mapping, and optional configuration presence inventory, see the [usage guide](USAGE.md).

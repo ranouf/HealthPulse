@@ -1,5 +1,6 @@
 using System.Net;
 using System.Security.Claims;
+using System.Text.Json;
 using System.Text.Encodings.Web;
 using HealthPulse;
 using Microsoft.AspNetCore.Authentication;
@@ -73,6 +74,38 @@ public sealed class HealthPulseEndpointTests
         Assert.DoesNotContain("The status changes observed", html);
         Assert.Contains("monitor-sidebar", await client.GetStringAsync("/health-ui/app.css"));
         Assert.Contains("ヘルスチェックの状態", await client.GetStringAsync("/health-ui/i18n.js"));
+    }
+
+    [Fact]
+    public async Task RegisteredChecksUseKnownLabelsWithoutChangingTheirNames()
+    {
+        var builder = WebApplication.CreateBuilder();
+        builder.WebHost.UseTestServer();
+        builder.Services.AddAuthentication("test")
+            .AddScheme<AuthenticationSchemeOptions, HeaderAuthenticationHandler>("test", _ => { });
+        builder.Services.AddAuthorization();
+        builder.Services.AddHealthChecks()
+            .AddCheck("sqlserver", () => HealthCheckResult.Healthy())
+            .AddCheck("my-custom-database", () => HealthCheckResult.Healthy());
+        builder.Services.AddHealthPulseUI();
+        builder.Services.AddHealthChecks()
+            .AddCheck("azure_cosmosdb", () => HealthCheckResult.Healthy());
+
+        await using var app = builder.Build();
+        app.UseAuthentication();
+        app.UseAuthorization();
+        app.MapHealthPulseUI();
+        await app.StartAsync();
+        var client = app.GetTestClient();
+        client.DefaultRequestHeaders.Add("X-Test-User", "allowed");
+
+        using var snapshot = JsonDocument.Parse(await client.GetStringAsync("/health-ui/status"));
+        var checks = snapshot.RootElement.GetProperty("checks").EnumerateArray().ToDictionary(
+            check => check.GetProperty("name").GetString()!);
+        Assert.Equal("checkSqlServer", checks["sqlserver"].GetProperty("labelKey").GetString());
+        Assert.Equal("checkCosmosDb", checks["azure_cosmosdb"].GetProperty("labelKey").GetString());
+        Assert.Equal(JsonValueKind.Null, checks["my-custom-database"].GetProperty("labelKey").ValueKind);
+        Assert.Empty(snapshot.RootElement.GetProperty("providers").EnumerateArray());
     }
 
     private sealed class HeaderAuthenticationHandler(

@@ -25,7 +25,7 @@ dotnet add path/to/MyApplication.csproj reference src/HealthPulse/HealthPulse.cs
 
 ## Configure your application
 
-This example uses the SQL Server health check package. Give the check a stable, unique name. Then register the HealthPulse UI and map its routes after authentication and authorization middleware:
+This example uses the SQL Server health check package. Register the check with its default name so HealthPulse can show a localized label. Then map the UI routes after authentication and authorization middleware:
 
 ```csharp
 using HealthPulse;
@@ -38,15 +38,9 @@ builder.Services.AddAuthorization();
 
 builder.Services.AddHealthChecks()
     .AddSqlServer(
-        connectionString: builder.Configuration.GetConnectionString("Database")!,
-        name: "database");
+        connectionString: builder.Configuration.GetConnectionString("Database")!);
 
-builder.Services.AddHealthPulseUI(options => options
-    .AddProvider(
-        name: "Database",
-        category: "infrastructure",
-        healthCheckName: "database",
-        configurationKeys: ["ConnectionStrings:Database"]));
+builder.Services.AddHealthPulseUI();
 
 var app = builder.Build();
 app.UseAuthentication();
@@ -61,7 +55,7 @@ Open `/health-ui/` after signing in. The **JSON inventory** link below the title
 
 ## How checks and providers work
 
-Every check registered through `AddHealthChecks()` appears automatically in the check list. On each refresh, HealthPulse calls `HealthCheckService` to run **all** registered checks, then displays each check's `Healthy`, `Degraded`, or `Unhealthy` result and duration. HealthPulse does not add a probe for your database, queue, or other dependency by itself.
+Every check registered through `AddHealthChecks()` appears automatically in the check list, whether registered before or after `AddHealthPulseUI()`. On each refresh, HealthPulse calls `HealthCheckService` to run **all** registered checks, then displays each check's `Healthy`, `Degraded`, or `Unhealthy` result and duration. Known default registration names have localized labels in English, French, and Japanese. Custom names remain unchanged. HealthPulse does not add a probe for your database, queue, or other dependency by itself.
 
 `AddProvider(...)` is optional. It adds a named dependency to the external provider list and can associate it with one of those checks:
 
@@ -69,11 +63,19 @@ Every check registered through `AddHealthChecks()` appears automatically in the 
 | --- | --- |
 | `name` | Provider name displayed in the dashboard. The host application supplies this text; it is not translated. |
 | `category` | Category supplied by the host application, such as `infrastructure` or `messaging`. |
-| `healthCheckName` | Exact name registered with `AddCheck`. Omit it when no connection check exists. |
+| `healthCheckName` | Exact name registered for the check. Omit it when no connection check exists. |
 | `verifiesAuthentication` | Set to `true` only when a healthy check actually proves provider authentication. |
 | `configurationKeys` | Names of required `IConfiguration` keys. HealthPulse reports presence only, never their values. |
 
-For example, you can show SMTP configuration without claiming that a connection has been tested:
+For example, you can show SQL Server configuration presence alongside the automatically discovered check:
+
+```csharp
+builder.Services.AddHealthPulseUI(options => options
+    .AddProvider("SQL Server", "infrastructure", "sqlserver",
+        configurationKeys: ["ConnectionStrings:Database"]));
+```
+
+Or show SMTP configuration without claiming that a connection has been tested:
 
 ```csharp
 builder.Services.AddHealthPulseUI(options => options
@@ -97,7 +99,7 @@ A provider is marked **connected** only when it has at least one present configu
 
 The entire route group calls `RequireAuthorization()` and uses the application's **default** authorization policy. Configure `AddAuthentication`, `AddAuthorization`, `UseAuthentication`, and `UseAuthorization` in the host application. Restrict network access as appropriate for operational data.
 
-The JSON object contains `checkedAtEpochMs`, an overall `status`, a `checks` array, and a `providers` array. A check includes `name`, `state`, and `duration` in milliseconds. Provider entries include their name, category, configuration, connection and authentication states, and configuration-key names with presence flags. HealthPulse omits configuration values, check descriptions, and exceptions. Responses set `Cache-Control: no-store`.
+The JSON object contains `checkedAtEpochMs`, an overall `status`, a `checks` array, and a `providers` array. A check includes its original `name`, an optional `labelKey` for browser localization, `state`, and `duration` in milliseconds. Provider entries include their name, category, configuration, connection and authentication states, and configuration-key names with presence flags. HealthPulse omits configuration values, check descriptions, and exceptions. Responses set `Cache-Control: no-store`.
 
 The dashboard is distinct from a load balancer probe. If you need a probe endpoint, map it separately with `MapHealthChecks(...)` and configure its access independently.
 
@@ -116,7 +118,7 @@ The page is then `/monitoring/`, with JSON at `/monitoring/status`. The default 
 
 ## Browser behavior
 
-- The UI selects the first supported language in `navigator.languages`: English (`en`), French (`fr`), or Japanese (`ja`). It falls back to English. Check and provider names supplied by your application are unchanged.
+- The UI selects the first supported language in `navigator.languages`: English (`en`), French (`fr`), or Japanese (`ja`). It falls back to English. Known default check names are localized; custom check names and provider names supplied by your application are unchanged.
 - It refreshes every **30 seconds** by default. The user can choose **5–300 seconds**.
 - Search filters checks and providers by name.
 - The browser stores the **30 latest samples** per item and status changes for **seven days** in local storage. History is local to that browser and is not synchronized across devices.

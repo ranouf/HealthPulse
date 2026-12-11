@@ -12,6 +12,19 @@ namespace HealthPulse;
 /// <summary>Registers and maps the protected HealthPulse dashboard.</summary>
 public static class HealthPulseEndpointExtensions
 {
+    private static readonly IReadOnlyDictionary<string, string> CheckLabelKeys =
+        new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
+        {
+            ["sqlserver"] = "checkSqlServer",
+            ["npgsql"] = "checkPostgreSql",
+            ["redis"] = "checkRedis",
+            ["mysql"] = "checkMySql",
+            ["mongodb"] = "checkMongoDb",
+            ["uri-group"] = "checkHttpEndpoint",
+            ["azure_cosmosdb"] = "checkCosmosDb",
+            ["azure_blob_storage"] = "checkAzureBlobStorage"
+        };
+
     private static readonly Lazy<string> DashboardScript = new(() => ReadAsset("healthpulse.js"));
     private static readonly Lazy<string> TranslationScript = new(() => ReadAsset("healthpulse-i18n.js"));
     private static readonly Lazy<string> DashboardStyle = new(() => ReadAsset("healthpulse.css"));
@@ -78,6 +91,7 @@ public static class HealthPulseEndpointExtensions
         var report = await checks.CheckHealthAsync(cancellationToken);
         var entries = report.Entries.Select(entry => new HealthPulseCheck(
             entry.Key,
+            CheckLabelKeys.GetValueOrDefault(entry.Key),
             entry.Value.Status switch
             {
                 HealthStatus.Healthy => "healthy",
@@ -190,7 +204,7 @@ public static class HealthPulseEndpointExtensions
         IReadOnlyList<HealthPulseCheck> Checks,
         IReadOnlyList<HealthPulseProviderStatus> Providers);
 
-    private sealed record HealthPulseCheck(string Name, string State, double Duration);
+    private sealed record HealthPulseCheck(string Name, string? LabelKey, string State, double Duration);
 
     private sealed record HealthPulseProviderStatus(
         string Name,

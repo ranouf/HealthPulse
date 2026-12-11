@@ -15,20 +15,27 @@ public static class HealthPulseEndpointExtensions
     private static readonly Lazy<string> DashboardScript = new(() => ReadAsset("healthpulse.js"));
     private static readonly Lazy<string> TranslationScript = new(() => ReadAsset("healthpulse-i18n.js"));
     private static readonly Lazy<string> DashboardStyle = new(() => ReadAsset("healthpulse.css"));
+    private static readonly Lazy<string> DashboardHtml = new(() => ReadAsset("healthpulse.html"));
 
     /// <summary>Registers the services and options needed by the dashboard.</summary>
     /// <param name="services">Application service collection.</param>
-    /// <param name="configure">Optional dashboard configuration.</param>
+    /// <param name="configure">Optional dashboard and health check configuration.</param>
+    /// <param name="configureUi">Optional languages, translations, and UI asset files.</param>
     /// <returns>The application service collection.</returns>
     public static IServiceCollection AddHealthPulseUI(
         this IServiceCollection services,
-        Action<HealthPulseOptions>? configure = null)
+        Action<HealthPulseOptions>? configure = null,
+        Action<HealthPulseUiOptions>? configureUi = null)
     {
         ArgumentNullException.ThrowIfNull(services);
         var options = new HealthPulseOptions();
         options.Bind(services.AddHealthChecks());
         configure?.Invoke(options);
         services.AddSingleton<IOptions<HealthPulseOptions>>(Options.Create(options));
+        var uiOptions = new HealthPulseUiOptions();
+        configureUi?.Invoke(uiOptions);
+        services.AddSingleton<IOptions<HealthPulseUiOptions>>(Options.Create(uiOptions));
+        services.AddSingleton<HealthPulseUiAssets>();
 
         return services;
     }
@@ -56,11 +63,15 @@ public static class HealthPulseEndpointExtensions
             return await next(context);
         });
 
-        group.MapGet("/", (IOptions<HealthPulseOptions> options) =>
-            Results.Content(RenderHtml(options.Value.Title), "text/html; charset=utf-8"));
+        group.MapGet("/", (IOptions<HealthPulseOptions> options, HealthPulseUiAssets assets) =>
+            Results.Content(RenderHtml(options.Value.Title, assets.HtmlTemplate), "text/html; charset=utf-8"));
         group.MapGet("/app.js", () => Results.Content(DashboardScript.Value, "application/javascript; charset=utf-8"));
-        group.MapGet("/i18n.js", () => Results.Content(TranslationScript.Value, "application/javascript; charset=utf-8"));
-        group.MapGet("/app.css", () => Results.Content(DashboardStyle.Value, "text/css; charset=utf-8"));
+        group.MapGet("/i18n.js", (HealthPulseUiAssets assets) =>
+            Results.Content($"window.HealthPulseTranslationConfig = {assets.TranslationConfigurationJson};\n{TranslationScript.Value}",
+                "application/javascript; charset=utf-8"));
+        group.MapGet("/app.css", (HealthPulseUiAssets assets) =>
+            Results.Content($"{assets.CssReplacement ?? DashboardStyle.Value}\n{assets.AdditionalCss}",
+                "text/css; charset=utf-8"));
         group.MapGet("/status", async (HealthCheckService checks, IOptions<HealthPulseOptions> options,
             IConfiguration configuration, CancellationToken cancellationToken) =>
             Results.Json(await GetSnapshot(checks, options.Value, configuration, cancellationToken)));
@@ -119,60 +130,13 @@ public static class HealthPulseEndpointExtensions
         !value.StartsWith("Your", StringComparison.OrdinalIgnoreCase) &&
         !value.StartsWith("CHANGE_ME", StringComparison.OrdinalIgnoreCase);
 
-    private static string RenderHtml(string title)
+    private static string RenderHtml(string title, string? template)
     {
         var safeTitle = WebUtility.HtmlEncode(title);
-        var titleAttribute = title == "Health check status" ? " data-i18n=\"title\"" : "";
         var defaultTitle = title == "Health check status" ? "true" : "false";
-        return $$"""
-            <!doctype html>
-            <html lang="en">
-            <head>
-              <meta charset="utf-8">
-              <meta name="viewport" content="width=device-width,initial-scale=1">
-              <title>{{safeTitle}}</title>
-              <link rel="stylesheet" href="app.css">
-              <script defer src="i18n.js"></script>
-              <script defer src="app.js"></script>
-            </head>
-            <body>
-              <main data-status-url="status" data-default-title="{{defaultTitle}}">
-                <header>
-                  <div class="header-title">
-                    <h1{{titleAttribute}}>{{safeTitle}}</h1>
-                    <a href="status" data-i18n="jsonInventory">JSON inventory</a>
-                  </div>
-                  <div class="controls">
-                    <label for="refresh-seconds" data-i18n="refreshEvery">Refresh every</label>
-                    <input id="refresh-seconds" type="number" min="5" max="300" value="30">
-                    <span data-i18n="seconds">seconds</span>
-                    <button id="change-refresh" type="button" data-i18n="apply">Apply</button>
-                  </div>
-                </header>
-                <p id="last-check" class="muted" data-i18n="checking">Checking health…</p>
-                <section id="initial-loading" class="initial-loading" role="status" aria-live="polite">
-                  <div class="loading-spinner" aria-hidden="true"></div>
-                  <strong data-i18n="loadingTitle">Loading health checks</strong>
-                  <span data-i18n="loadingSubtitle">Checking services…</span>
-                </section>
-                <div id="dashboard-content" hidden>
-                  <div id="summary" class="summary"></div>
-                  <div class="dashboard">
-                    <aside class="monitor-sidebar" aria-label="Checks" data-i18n-aria="controls">
-                      <div class="sidebar-top">
-                        <h2 data-i18n="controls">Checks</h2>
-                        <label for="monitor-search" class="muted" data-i18n="search">Search</label>
-                        <input id="monitor-search" type="search" placeholder="Check name" data-i18n-placeholder="searchPlaceholder">
-                      </div>
-                      <div id="monitor-list" class="monitor-list"></div>
-                    </aside>
-                    <article id="monitor-detail" class="monitor-detail" aria-live="polite"></article>
-                  </div>
-                </div>
-              </main>
-            </body>
-            </html>
-            """;
+        return (template ?? DashboardHtml.Value)
+            .Replace("{{DEFAULT_TITLE}}", defaultTitle, StringComparison.Ordinal)
+            .Replace("{{TITLE}}", safeTitle, StringComparison.Ordinal);
     }
 
     private static string ReadAsset(string filename)

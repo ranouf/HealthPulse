@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>{{TITLE}}</title>
+  <link rel="stylesheet" href="app.css">
+  <script defer src="i18n.js"></script>
+  <script defer src="app.js"></script>
+</head>
+<body>
+  <main data-status-url="status" data-default-title="{{DEFAULT_TITLE}}">
+    <header>
+      <div class="header-title">
+        <h1 data-i18n="title">{{TITLE}}</h1>
+        <a href="status" data-i18n="jsonInventory">JSON inventory</a>
+      </div>
+      <div class="controls">
+        <label for="refresh-seconds" data-i18n="refreshEvery">Refresh every</label>
+        <input id="refresh-seconds" type="number" min="5" max="300" value="30">
+        <span data-i18n="seconds">seconds</span>
+        <button id="change-refresh" type="button" data-i18n="apply">Apply</button>
+      </div>
+    </header>
+    <p id="last-check" class="muted" data-i18n="checking">Checking health…</p>
+    <section id="initial-loading" class="initial-loading" role="status" aria-live="polite">
+      <div class="loading-spinner" aria-hidden="true"></div>
+      <strong data-i18n="loadingTitle">Loading health checks</strong>
+      <span data-i18n="loadingSubtitle">Checking services…</span>
+    </section>
+    <div id="dashboard-content" hidden>
+      <div id="summary" class="summary"></div>
+      <div class="dashboard">
+        <aside class="monitor-sidebar" aria-label="Checks" data-i18n-aria="controls">
+          <div class="sidebar-top">
+            <h2 data-i18n="controls">Checks</h2>
+            <label for="monitor-search" class="muted" data-i18n="search">Search</label>
+            <input id="monitor-search" type="search" placeholder="Check name" data-i18n-placeholder="searchPlaceholder">
+          </div>
+          <div id="monitor-list" class="monitor-list"></div>
+        </aside>
+        <article id="monitor-detail" class="monitor-detail" aria-live="polite"></article>
+      </div>
+    </div>
+  </main>
+</body>
+</html>

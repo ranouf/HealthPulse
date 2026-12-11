@@ -1,6 +1,6 @@
 # Use HealthPulse in an ASP.NET Core app
 
-HealthPulse displays health checks grouped by their tags and can show an optional inventory of external providers. It is a dashboard for developers and operators who are authorized to inspect application health. The interface is in English.
+HealthPulse displays health checks grouped by their tags and can show an optional inventory of external providers. It is a dashboard for developers and operators who are authorized to inspect application health. English text is built in, and applications can add languages with JSON files.
 
 ![Dashboard with real dependency checks and tag-based categories](images/healthpulse-real-checks.jpg)
 
@@ -171,9 +171,50 @@ app.MapHealthPulseUI("/monitoring");
 
 The page is then `/monitoring/`, with JSON at `/monitoring/status`. A custom title is displayed exactly as provided by the host application.
 
+## Translations and UI files
+
+The second `AddHealthPulseUI` callback configures languages and file overrides:
+
+```csharp
+builder.Services.AddHealthPulseUI(ui =>
+{
+    ui.AddCategory("Database", checks => checks
+        .AddSqlServer(sql, name: "Main SQL"));
+}, options =>
+{
+    options.DetectBrowserLanguage = true;
+    options.AddTranslationsFromFile("en", "healthpulse.en.json");
+    options.AddTranslationsFromFile("fr", "healthpulse.fr.json");
+    options.AddTranslationsFromFile("fr-CA", "healthpulse.fr-ca.json");
+    options.AddCssFile("healthpulse.custom.css");
+    // options.UseCssFile("healthpulse.css");
+    // options.UseHtmlFile("healthpulse.html");
+});
+```
+
+Translation files are flat JSON objects with string keys and string values:
+
+```json
+{
+  "title": "État des contrôles",
+  "healthyChecks": "Contrôles en santé",
+  "categories.Database": "Bases de données",
+  "checks.Main SQL": "SQL principal",
+  "providers.SMTP": "Courriel"
+}
+```
+
+The [sample French file](../samples/HealthPulse.Demo/healthpulse.fr.json) provides a working example. The [English override example](examples/healthpulse.en.json) shows how to change built-in strings and add keys. The [English dictionary in the package](../src/HealthPulse/Assets/healthpulse-i18n.js) lists all built-in UI keys. Keys starting with `categories.`, `checks.`, or `providers.` translate registered display names in the browser; the `/status` JSON retains the original registration names and tags. You can add these keys for any category, check, or provider. Other custom keys are available to custom scripts through `HealthPulseI18n.t(key)`.
+
+English is always available. With `DetectBrowserLanguage = false` (the default), the UI uses English. When enabled, the UI checks `navigator.languages` in order and selects the first supported language. For example, `fr-CA` uses its own keys, then missing keys from `fr`, then English. An `en` file can replace built-in English keys or add new ones. Multiple files for the same language merge in registration order, with the last value winning. Keep placeholders such as `{date}`, `{count}`, and `{seconds}` in translated strings that use them.
+
+Paths may be absolute or relative to the host application's content root. Include the JSON, HTML, and CSS files in the application's published output. Files are read once when the UI assets are first requested; restart the app after changing them. Missing files and invalid JSON cause an error rather than silently ignoring translations.
+
+`AddCssFile` appends CSS after the package stylesheet for targeted visual changes. `UseCssFile` replaces the entire stylesheet. `UseHtmlFile` replaces the entire HTML page; start by copying the [built-in template](../src/HealthPulse/Assets/healthpulse.html). Keep `{{TITLE}}`, `{{DEFAULT_TITLE}}`, relative `app.css`, `i18n.js`, and `app.js` references, and these DOM identifiers: `summary`, `monitor-list`, `monitor-detail`, `last-check`, `initial-loading`, `dashboard-content`, `refresh-seconds`, `change-refresh`, and `monitor-search`. The `<main>` element must keep `data-status-url="status"` and `data-default-title="{{DEFAULT_TITLE}}"`. The package still applies authorization and its Content Security Policy to custom files, so put JavaScript and CSS in separate same-origin files.
+
 ## Browser behavior
 
-- The UI currently uses English. Check names, category tags, and provider names are displayed as supplied by your application.
+- English is built in. Browser language detection and additional translations are optional.
 - It refreshes every **30 seconds** by default. The user can choose **5–300 seconds**.
 - Search filters checks and providers by name.
 - The browser stores the **30 latest samples** per item and status changes for **seven days** in local storage. History is local to that browser and is not synchronized across devices.

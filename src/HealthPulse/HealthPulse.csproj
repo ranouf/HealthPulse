@@ -10,7 +10,7 @@
     <Copyright>Copyright (c) 2026 ranouf</Copyright>
     <PackageProjectUrl>https://github.com/ranouf/HealthPulse</PackageProjectUrl>
     <PackageLicenseExpression>MIT</PackageLicenseExpression>
-    <PackageReleaseNotes>Initial release: protected English health check dashboard with tag-based categories, optional provider inventory, and JSON status endpoint.</PackageReleaseNotes>
+    <PackageReleaseNotes>Initial release: protected health check dashboard with tag-based categories, custom translations and UI assets, optional provider inventory, and JSON status endpoint.</PackageReleaseNotes>
     <PackageTags>healthcheck;aspnetcore;monitoring;dashboard</PackageTags>
     <PackageReadmeFile>README.md</PackageReadmeFile>
     <RepositoryUrl>https://github.com/ranouf/HealthPulse</RepositoryUrl>

@@ -9,6 +9,7 @@ Notable changes to HealthPulse.AspNetCore are recorded here. Versions follow [Se
 - Protected ASP.NET Core health check dashboard and JSON status endpoint.
 - Tag-based check categories, including checks in multiple categories and uncategorized checks.
 - Fluent `AddCategory` registration with standard health check packages and optional external provider inventory.
-- English dashboard interface.
+- English dashboard interface with browser language detection and JSON translation files that can add or override strings.
+- Optional HTML and CSS file replacement, plus CSS additions for smaller visual changes.
 - Developer catalog of the 56 Xabaril health check packages.
 - Local sample application, tests, and NuGet release workflows.

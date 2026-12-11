@@ -10,7 +10,7 @@
   const refreshInput = document.getElementById('refresh-seconds');
   const changeRefresh = document.getElementById('change-refresh');
   const search = document.getElementById('monitor-search');
-  const { t, locale } = window.HealthPulseI18n;
+  const { t, locale, label } = window.HealthPulseI18n;
   const historyKey = 'healthpulse-history-v1';
   const samplesKey = 'healthpulse-samples-v1';
   const historyCutoffMs = 7 * 24 * 60 * 60 * 1000;
@@ -66,7 +66,7 @@
     const previousSamples = Array.isArray(samples[monitor.key]) ? samples[monitor.key] : [];
     const previous = previousSamples[previousSamples.length - 1];
     if (previous && previous.state !== monitor.state || !previous && monitor.state === 'unhealthy') {
-      history.unshift({ at: now, key: monitor.key, name: monitor.name,
+      history.unshift({ at: now, key: monitor.key, name: monitor.rawName,
         state: monitor.state, description: monitor.description,
         descriptionKey: monitor.descriptionKey });
     }
@@ -148,7 +148,7 @@
       return true;
       });
     for (const category of categories) {
-      appendGroup(`category:${category}`, category,
+      appendGroup(`category:${category}`, label('categories', category),
         checks.filter(monitor => monitor.categories.some(tag =>
           tag.toLocaleLowerCase(locale) === category.toLocaleLowerCase(locale)) && matches(monitor)));
     }
@@ -253,7 +253,7 @@
     const section = element('section', 'history-panel');
     section.appendChild(element('h3', '', t('stateChanges')));
     const events = history.filter(item => item.key === monitor.key ||
-      !item.key && item.name === monitor.name);
+      !item.key && item.name === monitor.rawName);
     if (!events.length) {
       section.appendChild(element('p', 'empty-message', t('noStateChange')));
       return section;
@@ -348,7 +348,8 @@
       const now = Date.now();
       monitors = checks.map(check => ({
         kind: 'check', key: `check:${check.name}`,
-        name: check.name, categories: check.categories || [],
+        name: label('checks', check.name), rawName: check.name,
+        categories: check.categories || [],
         state: check.state,
         descriptionKey: check.state === 'healthy' ? 'checkSuccess' :
           check.state === 'degraded' ? 'checkDegraded' : 'checkUnavailable',
@@ -358,7 +359,8 @@
       })).concat(inventory.providers.map(provider => {
         const [state, descriptionKey] = providerHealth(provider);
         return {
-          kind: 'provider', key: `provider:${provider.name}`, name: provider.name,
+          kind: 'provider', key: `provider:${provider.name}`,
+          name: label('providers', provider.name), rawName: provider.name,
           state, descriptionKey, description: t(descriptionKey), checkedAt: now,
           configuration: provider.configuration === 'present' ? t('present') :
             provider.configuration === 'not_configured' ? t('missing') : t('toVerify'),
@@ -372,7 +374,7 @@
         remember(monitor, now);
         if (monitor.kind === 'check') {
           const events = history.filter(item => item.key === monitor.key ||
-            !item.key && item.name === monitor.name);
+            !item.key && item.name === monitor.rawName);
           monitor.since = events.length && events[0].state === monitor.state ?
             new Date(events[0].at).toLocaleString(locale) : t('sinceOpen');
         }

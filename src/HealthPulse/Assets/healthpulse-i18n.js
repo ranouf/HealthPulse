@@ -33,13 +33,52 @@
     }
   };
 
-  const language = 'en';
-  const locale = 'en-US';
-  const t = (key, values = {}) => (messages.en[key] || key)
+  const configuration = window.HealthPulseTranslationConfig || {};
+  for (const [language, strings] of Object.entries(configuration.translations || {})) {
+    messages[language] = { ...(messages[language] || {}), ...strings };
+  }
+
+  let language = 'en';
+  let locale = 'en-US';
+  if (configuration.detectBrowserLanguage) {
+    const preferences = navigator.languages?.length ? navigator.languages : [navigator.language];
+    for (const preference of preferences) {
+      if (!preference) continue;
+      let candidate = preference.toLowerCase();
+      while (candidate) {
+        if (messages[candidate]) {
+          language = candidate;
+          locale = preference;
+          break;
+        }
+        const separator = candidate.lastIndexOf('-');
+        candidate = separator < 0 ? '' : candidate.slice(0, separator);
+      }
+      if (language !== 'en' || preference.toLowerCase().startsWith('en')) break;
+    }
+  }
+
+  const lookup = key => {
+    let candidate = language;
+    while (candidate) {
+      if (Object.hasOwn(messages[candidate] || {}, key)) return messages[candidate][key];
+      const separator = candidate.lastIndexOf('-');
+      candidate = separator < 0 ? '' : candidate.slice(0, separator);
+    }
+    return messages.en[key] ?? key;
+  };
+  const t = (key, values = {}) => lookup(key)
     .replace(/\{(\w+)\}/g, (_, name) => String(values[name] ?? ''));
+  const label = (kind, value) => {
+    const key = `${kind}.${value}`;
+    const translated = lookup(key);
+    return translated === key ? value : translated;
+  };
 
   document.documentElement.lang = language;
   for (const node of document.querySelectorAll('[data-i18n]')) {
+    if (node.dataset.i18n === 'title' &&
+        document.querySelector('main')?.dataset.defaultTitle !== 'true') continue;
     node.textContent = t(node.dataset.i18n);
   }
   for (const node of document.querySelectorAll('[data-i18n-placeholder]')) {
@@ -50,5 +89,5 @@
   }
   if (document.querySelector('main')?.dataset.defaultTitle === 'true') document.title = t('title');
 
-  window.HealthPulseI18n = Object.freeze({ language, locale, t });
+  window.HealthPulseI18n = Object.freeze({ language, locale, t, label });
 })();

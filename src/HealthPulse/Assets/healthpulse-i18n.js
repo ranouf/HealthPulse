@@ -1,7 +1,8 @@
 (() => {
   const messages = {
     en: {
-      title: 'Health check status', refreshEvery: 'Refresh every', seconds: 'seconds',
+      title: 'Health check status', language: 'Language', browserDefault: 'Browser default',
+      refreshEvery: 'Refresh every', seconds: 'seconds',
       apply: 'Apply', checking: 'Checking health…', loadingTitle: 'Loading health checks',
       loadingSubtitle: 'Checking services…', controls: 'Checks', search: 'Search',
       searchPlaceholder: 'Check name', jsonInventory: 'JSON inventory',
@@ -38,9 +39,18 @@
     messages[language] = { ...(messages[language] || {}), ...strings };
   }
 
+  const languageStorageKey = `healthpulse-language-v1:${window.location.pathname}`;
+  let savedLanguage = '';
+  try { savedLanguage = window.localStorage.getItem(languageStorageKey) || ''; }
+  catch { /* Private browsing can deny storage. */ }
+  if (!Object.hasOwn(messages, savedLanguage)) savedLanguage = '';
+
   let language = 'en';
   let locale = 'en-US';
-  if (configuration.detectBrowserLanguage) {
+  if (savedLanguage) {
+    language = savedLanguage;
+    locale = savedLanguage;
+  } else if (configuration.detectBrowserLanguage) {
     const preferences = navigator.languages?.length ? navigator.languages : [navigator.language];
     for (const preference of preferences) {
       if (!preference) continue;
@@ -88,6 +98,30 @@
     node.setAttribute('aria-label', t(node.dataset.i18nAria));
   }
   if (document.querySelector('main')?.dataset.defaultTitle === 'true') document.title = t('title');
+
+  const languageSelect = document.getElementById('language-select');
+  if (languageSelect) {
+    const addOption = (value, name) => {
+      const option = document.createElement('option');
+      option.value = value;
+      option.textContent = name;
+      languageSelect.appendChild(option);
+    };
+    addOption('', t('browserDefault'));
+    for (const tag of Object.keys(messages).sort((a, b) =>
+      a === 'en' ? -1 : b === 'en' ? 1 : a.localeCompare(b))) {
+      const name = new Intl.DisplayNames([tag], { type: 'language' }).of(tag) || tag;
+      addOption(tag, name[0].toUpperCase() + name.slice(1));
+    }
+    languageSelect.value = savedLanguage;
+    languageSelect.addEventListener('change', () => {
+      try {
+        if (languageSelect.value) window.localStorage.setItem(languageStorageKey, languageSelect.value);
+        else window.localStorage.removeItem(languageStorageKey);
+      } catch { /* The choice still applies to this page load. */ }
+      window.location.reload();
+    });
+  }
 
   window.HealthPulseI18n = Object.freeze({ language, locale, t, label });
 })();

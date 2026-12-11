@@ -15,7 +15,7 @@ node --test tests/i18n.test.mjs
 dotnet pack src/HealthPulse/HealthPulse.csproj --configuration Release --no-build --no-restore
 ```
 
-Node.js 22 runs the translation tests. Read the [usage guide](docs/USAGE.md) before changing the public API or UI behavior.
+Node.js 22 runs the UI text tests. Read the [usage guide](docs/USAGE.md) before changing the public API or UI behavior.
 
 ## Pull requests
 

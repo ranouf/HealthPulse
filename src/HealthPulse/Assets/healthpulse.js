@@ -19,8 +19,9 @@
   let history = load(historyKey, []);
   let samples = load(samplesKey, {});
   let monitors = [];
+  let categoryOrder = [];
   let selectedKey = null;
-  const expandedGroups = new Map([['check', true], ['provider', true]]);
+  const expandedGroups = new Map();
   let refreshSeconds = 30;
   let refreshTimer;
   let checking = false;
@@ -105,37 +106,56 @@
   function renderList() {
     const query = search.value.trim().toLocaleLowerCase(locale);
     monitorList.replaceChildren();
-    for (const [kind, heading] of [['check', t('controls')], ['provider', t('externalServices')]]) {
-      const items = monitors.filter(monitor => monitor.kind === kind &&
-        monitor.name.toLocaleLowerCase(locale).includes(query));
-      if (!items.length) continue;
+    const matches = monitor => monitor.name.toLocaleLowerCase(locale).includes(query);
+    const appendItem = (container, monitor) => {
+      const button = element('button', `monitor-item ${monitor.key === selectedKey ? 'selected' : ''}`);
+      button.type = 'button';
+      button.setAttribute('aria-current', monitor.key === selectedKey ? 'true' : 'false');
+      const top = element('span', 'monitor-item-top');
+      top.append(element('span', `status-dot ${monitor.state}`),
+        element('span', 'monitor-name', monitor.name));
+      button.appendChild(top);
+      button.appendChild(sampleBars(monitor));
+      button.addEventListener('click', () => {
+        selectedKey = monitor.key;
+        renderList();
+        renderDetail();
+        detail.scrollIntoView({ block: 'start', behavior: 'smooth' });
+      });
+      container.appendChild(button);
+    };
+    const appendGroup = (key, heading, items) => {
+      if (!items.length) return;
       const group = element('details', 'monitor-group');
-      group.open = expandedGroups.get(kind);
-      group.addEventListener('toggle', () => expandedGroups.set(kind, group.open));
+      group.open = expandedGroups.get(key) ?? true;
+      group.addEventListener('toggle', () => expandedGroups.set(key, group.open));
       const healthy = items.filter(monitor => monitor.state === 'healthy').length;
       const title = element('summary', 'group-heading');
       title.append(element('strong', '', heading),
         element('span', '', t('healthyCount', { healthy, total: items.length })));
       group.appendChild(title);
-      for (const monitor of items) {
-        const button = element('button', `monitor-item ${monitor.key === selectedKey ? 'selected' : ''}`);
-        button.type = 'button';
-        button.setAttribute('aria-current', monitor.key === selectedKey ? 'true' : 'false');
-        const top = element('span', 'monitor-item-top');
-        top.append(element('span', `status-dot ${monitor.state}`),
-          element('span', 'monitor-name', monitor.name));
-        button.appendChild(top);
-        button.appendChild(sampleBars(monitor));
-        button.addEventListener('click', () => {
-          selectedKey = monitor.key;
-          renderList();
-          renderDetail();
-          detail.scrollIntoView({ block: 'start', behavior: 'smooth' });
-        });
-        group.appendChild(button);
-      }
+      items.forEach(monitor => appendItem(group, monitor));
       monitorList.appendChild(group);
+    };
+
+    const checks = monitors.filter(monitor => monitor.kind === 'check');
+    const seenCategories = new Set();
+    const categories = categoryOrder.concat(checks.flatMap(monitor => monitor.categories))
+      .filter(category => {
+      const key = category.toLocaleLowerCase(locale);
+      if (seenCategories.has(key)) return false;
+      seenCategories.add(key);
+      return true;
+      });
+    for (const category of categories) {
+      appendGroup(`category:${category}`, category,
+        checks.filter(monitor => monitor.categories.some(tag =>
+          tag.toLocaleLowerCase(locale) === category.toLocaleLowerCase(locale)) && matches(monitor)));
     }
+    appendGroup('provider', t('externalServices'),
+      monitors.filter(monitor => monitor.kind === 'provider' && matches(monitor)));
+    checks.filter(monitor => !monitor.categories.length && matches(monitor))
+      .forEach(monitor => appendItem(monitorList, monitor));
   }
 
   function metric(label, value) {
@@ -289,17 +309,20 @@
     const healthyChecks = checks.filter(item => item.state === 'healthy').length;
     const available = providers.filter(item => item.state === 'healthy').length;
     const failed = monitors.filter(item => item.state === 'unhealthy').length;
-    const values = [[healthyChecks, t('healthyChecks'), checks.length],
-      [available, t('connectedServices'), providers.length], [failed, t('failures'), null]];
+    const values = [[healthyChecks, t('healthyChecks'), checks.length]];
+    if (providers.length) values.push([available, t('connectedServices'), providers.length]);
+    values.push([failed, t('failures'), null]);
+    summary.classList.toggle('two-cards', !providers.length);
+    summary.replaceChildren();
     values.forEach(([count, label, total], index) => {
-      const card = summary.children[index] || element('div', 'summary-card');
-      const value = card.querySelector('strong') || element('strong');
-      const caption = card.querySelector('span') || element('span');
+      const card = element('div', 'summary-card');
+      const value = element('strong');
+      const caption = element('span');
       value.textContent = total === null ? String(count) : `${count}/${total}`;
       caption.textContent = label;
-      if (!value.parentNode) card.append(value, caption);
-      card.className = `summary-card ${index === 2 && count ? 'has-failures' : ''}`;
-      if (!card.parentNode) summary.appendChild(card);
+      card.append(value, caption);
+      card.className = `summary-card ${total === null && count ? 'has-failures' : ''}`;
+      summary.appendChild(card);
     });
   }
 
@@ -312,10 +335,11 @@
       if (!response.ok) throw new Error(`HTTP ${response.status}`);
       const inventory = await response.json();
       const checks = inventory.checks;
+      categoryOrder = inventory.categories || [];
       const now = Date.now();
       monitors = checks.map(check => ({
         kind: 'check', key: `check:${check.name}`,
-        name: check.labelKey ? t(check.labelKey) : check.name,
+        name: check.name, categories: check.categories || [],
         state: check.state,
         descriptionKey: check.state === 'healthy' ? 'checkSuccess' :
           check.state === 'degraded' ? 'checkDegraded' : 'checkUnavailable',

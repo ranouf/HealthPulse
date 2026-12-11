@@ -1,8 +1,8 @@
 # Use HealthPulse in an ASP.NET Core app
 
-HealthPulse displays health checks already registered in your application and can show an optional inventory of external providers. It is a dashboard for developers and operators who are authorized to inspect application health.
+HealthPulse displays health checks grouped by their tags and can show an optional inventory of external providers. It is a dashboard for developers and operators who are authorized to inspect application health. The interface is in English.
 
-![Dashboard in English](images/healthpulse-en.png)
+![Dashboard with tag-based categories](images/healthpulse-categories.jpg)
 
 ## Requirements
 
@@ -25,7 +25,7 @@ dotnet add path/to/MyApplication.csproj reference src/HealthPulse/HealthPulse.cs
 
 ## Configure your application
 
-This example uses the SQL Server health check package. Register the check with its default name so HealthPulse can show a localized label. Then map the UI routes after authentication and authorization middleware:
+This example uses the SQL Server health check package. Register it within a HealthPulse category, then map the UI routes after authentication and authorization middleware:
 
 ```csharp
 using HealthPulse;
@@ -36,11 +36,12 @@ var builder = WebApplication.CreateBuilder(args);
 builder.Services.AddAuthentication("Cookies").AddCookie("Cookies");
 builder.Services.AddAuthorization();
 
-builder.Services.AddHealthChecks()
-    .AddSqlServer(
-        connectionString: builder.Configuration.GetConnectionString("Database")!);
-
-builder.Services.AddHealthPulseUI();
+builder.Services.AddHealthPulseUI(ui =>
+{
+    ui.AddCategory("Database", checks => checks.AddSqlServer(
+        connectionString: builder.Configuration.GetConnectionString("Database")!,
+        name: "Main SQL"));
+});
 
 var app = builder.Build();
 app.UseAuthentication();
@@ -53,9 +54,33 @@ The SQL Server package performs the real connectivity check. The application mus
 
 Open `/health-ui/` after signing in. The **JSON inventory** link below the title opens `/health-ui/status`.
 
-## How checks and providers work
+## Categories and check names
 
-Every check registered through `AddHealthChecks()` appears automatically in the check list, whether registered before or after `AddHealthPulseUI()`. On each refresh, HealthPulse calls `HealthCheckService` to run **all** registered checks, then displays each check's `Healthy`, `Degraded`, or `Unhealthy` result and duration. Known default registration names have localized labels in English, French, and Japanese. Custom names remain unchanged. HealthPulse does not add a probe for your database, queue, or other dependency by itself.
+Every check registered through `AddHealthChecks()` appears automatically, whether registered before or after `AddHealthPulseUI()`. On each refresh, HealthPulse calls `HealthCheckService` to run **all** registered checks, then displays each check's `Healthy`, `Degraded`, or `Unhealthy` result and duration. A check's registration name is its display name. Package defaults such as `sqlserver` are used unless you pass a `name:` argument. HealthPulse does not add a probe for your database, queue, or other dependency by itself.
+
+Each tag becomes a category heading. A check with multiple tags appears under every corresponding heading, but it is executed once and counted once in the summary. A check without tags appears at the bottom of the sidebar without an accordion heading. Categories declared with `AddCategory` appear in declaration order; other tags appear afterward.
+
+```csharp
+using Microsoft.Extensions.Diagnostics.HealthChecks;
+
+builder.Services.AddHealthPulseUI(ui =>
+{
+    ui.AddCategory("Database", checks => checks
+        .AddSqlServer(builder.Configuration.GetConnectionString("Database")!, name: "Main SQL"));
+    ui.AddCategory("Configuration", checks => checks
+        .AddCheck("Mail settings", () => HealthCheckResult.Healthy())
+        .AddCheck("Payment settings", () => HealthCheckResult.Healthy()));
+    ui.AddCategory("Storage", checks => checks
+        .AddAzureBlobStorage(name: "Attachments"));
+    ui.AddCheck("Shared dependency", () => HealthCheckResult.Healthy(),
+        tags: ["Database", "Storage"]);
+    ui.AddCheck("Application", () => HealthCheckResult.Healthy());
+});
+```
+
+The storage package needs a `BlobServiceClient` registered in dependency injection. The two configuration checks above are placeholders; replace their callbacks with checks of the required settings. `AddCategory` **replaces** the standard .NET tags on checks registered in its block. If your application's `MapHealthChecks` endpoints filter on tags, update those filters or register those checks outside `AddCategory` with the required tags. Checks registered outside a category retain their tags. See [health check packages](HEALTH_CHECK_PACKAGES.md) for package installation.
+
+## Optional external provider inventory
 
 `AddProvider(...)` is optional. It adds a named dependency to the external provider list and can associate it with one of those checks:
 
@@ -99,7 +124,7 @@ A provider is marked **connected** only when it has at least one present configu
 
 The entire route group calls `RequireAuthorization()` and uses the application's **default** authorization policy. Configure `AddAuthentication`, `AddAuthorization`, `UseAuthentication`, and `UseAuthorization` in the host application. Restrict network access as appropriate for operational data.
 
-The JSON object contains `checkedAtEpochMs`, an overall `status`, a `checks` array, and a `providers` array. A check includes its original `name`, an optional `labelKey` for browser localization, `state`, and `duration` in milliseconds. Provider entries include their name, category, configuration, connection and authentication states, and configuration-key names with presence flags. HealthPulse omits configuration values, check descriptions, and exceptions. Responses set `Cache-Control: no-store`.
+The JSON object contains `checkedAtEpochMs`, an overall `status`, ordered `categories`, a `checks` array, and a `providers` array. A check includes its registered `name`, its `categories` from tags, `state`, and `duration` in milliseconds. Provider entries include their name, category, configuration, connection and authentication states, and configuration-key names with presence flags. HealthPulse omits configuration values, check descriptions, and exceptions. Responses set `Cache-Control: no-store`.
 
 The dashboard is distinct from a load balancer probe. If you need a probe endpoint, map it separately with `MapHealthChecks(...)` and configure its access independently.
 
@@ -114,16 +139,16 @@ builder.Services.AddHealthPulseUI(options => options.Title = "Service health");
 app.MapHealthPulseUI("/monitoring");
 ```
 
-The page is then `/monitoring/`, with JSON at `/monitoring/status`. The default title is localized; a custom title is displayed exactly as provided by the host application.
+The page is then `/monitoring/`, with JSON at `/monitoring/status`. A custom title is displayed exactly as provided by the host application.
 
 ## Browser behavior
 
-- The UI selects the first supported language in `navigator.languages`: English (`en`), French (`fr`), or Japanese (`ja`). It falls back to English. Known default check names are localized; custom check names and provider names supplied by your application are unchanged.
+- The UI currently uses English. Check names, category tags, and provider names are displayed as supplied by your application.
 - It refreshes every **30 seconds** by default. The user can choose **5–300 seconds**.
 - Search filters checks and providers by name.
 - The browser stores the **30 latest samples** per item and status changes for **seven days** in local storage. History is local to that browser and is not synchronized across devices.
 
-Screenshots: [English](images/healthpulse-en.png) · [French](images/healthpulse-live.png) · [Japanese](images/healthpulse-ja.png) · [failed check](images/healthpulse-degraded.png).
+Screenshot: [dashboard with categories](images/healthpulse-categories.jpg).
 
 ## Run the sample
 

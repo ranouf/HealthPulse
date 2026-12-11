@@ -27,12 +27,12 @@ function load(preferences) {
   return { ...window.HealthPulseI18n, document, nodes };
 }
 
-test('detects browser language and translates the interface', () => {
+test('uses English regardless of browser language', () => {
   for (const [browserLanguages, language, title] of [
-    [['fr-CA', 'en-US'], 'fr', 'Statut des contrôles'],
+    [['fr-CA', 'en-US'], 'en', 'Health check status'],
     [['en-US', 'fr-CA'], 'en', 'Health check status'],
-    [['ja-JP', 'en-US'], 'ja', 'ヘルスチェックの状態'],
-    [['jp', 'en-US'], 'ja', 'ヘルスチェックの状態'],
+    [['ja-JP', 'en-US'], 'en', 'Health check status'],
+    [['jp', 'en-US'], 'en', 'Health check status'],
     [['de-DE'], 'en', 'Health check status']
   ]) {
     const result = load(browserLanguages);
@@ -45,27 +45,8 @@ test('detects browser language and translates the interface', () => {
   }
 });
 
-test('all dashboard translation keys exist in each language', () => {
+test('all dashboard text keys have English copy', () => {
   const keys = [...dashboardSource.matchAll(/\bt\('([^']+)'/g)].map(match => match[1]);
-  for (const language of ['fr-FR', 'en-US', 'ja-JP']) {
-    const { t } = load([language]);
-    for (const key of keys) assert.notEqual(t(key), key, `${language}: ${key}`);
-  }
-});
-
-test('known health check labels follow the browser language', () => {
-  const labelKeys = [
-    'checkSqlServer', 'checkPostgreSql', 'checkRedis', 'checkMySql',
-    'checkMongoDb', 'checkHttpEndpoint', 'checkCosmosDb', 'checkAzureBlobStorage'
-  ];
-  for (const [language, sqlServer, cosmos] of [
-    ['en-US', 'SQL Server database', 'Azure Cosmos DB database'],
-    ['fr-CA', 'Base de données SQL Server', 'Base de données Azure Cosmos DB'],
-    ['ja-JP', 'SQL Server データベース', 'Azure Cosmos DB データベース']
-  ]) {
-    const { t } = load([language]);
-    assert.equal(t('checkSqlServer'), sqlServer);
-    assert.equal(t('checkCosmosDb'), cosmos);
-    for (const key of labelKeys) assert.notEqual(t(key), key, `${language}: ${key}`);
-  }
+  const { t } = load(['en-US']);
+  for (const key of keys) assert.notEqual(t(key), key, key);
 });

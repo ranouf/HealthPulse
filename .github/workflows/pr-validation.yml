@@ -35,7 +35,7 @@ jobs:
         with:
           node-version: '22'
 
-      - name: Test translations
+      - name: Test UI text
         run: node --test tests/i18n.test.mjs
 
       - name: Build

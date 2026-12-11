@@ -124,6 +124,73 @@ public sealed class HealthPulseEndpointTests
         Assert.Empty(snapshot.RootElement.GetProperty("providers").EnumerateArray());
     }
 
+    [Fact]
+    public async Task TranslationAndAssetFilesAreServedFromConfiguration()
+    {
+        var directory = Path.Combine(Path.GetTempPath(), $"healthpulse-test-{Guid.NewGuid():N}");
+        Directory.CreateDirectory(directory);
+        try
+        {
+            var english = Path.Combine(directory, "en.json");
+            var french = Path.Combine(directory, "fr.json");
+            var frenchOverride = Path.Combine(directory, "fr-override.json");
+            var html = Path.Combine(directory, "page.html");
+            var css = Path.Combine(directory, "style.css");
+            var extraCss = Path.Combine(directory, "extra.css");
+            await File.WriteAllTextAsync(english, """{"title":"Service status","checks.Main SQL":"Primary SQL"}""");
+            await File.WriteAllTextAsync(french, """{"title":"État des services","controls":"Contrôles"}""");
+            await File.WriteAllTextAsync(frenchOverride, """{"title":"État des vérifications"}""");
+            await File.WriteAllTextAsync(html, "<html><title>{{TITLE}}</title><main data-default-title=\"{{DEFAULT_TITLE}}\"></main></html>");
+            await File.WriteAllTextAsync(css, "body{color:red}");
+            await File.WriteAllTextAsync(extraCss, ".extra{color:blue}");
+
+            var builder = WebApplication.CreateBuilder();
+            builder.WebHost.UseTestServer();
+            builder.Services.AddAuthentication("test")
+                .AddScheme<AuthenticationSchemeOptions, HeaderAuthenticationHandler>("test", _ => { });
+            builder.Services.AddAuthorization();
+            builder.Services.AddHealthPulseUI(configureUi: ui =>
+            {
+                ui.DetectBrowserLanguage = true;
+                ui.AddTranslationsFromFile("en", english)
+                    .AddTranslationsFromFile("fr", french)
+                    .AddTranslationsFromFile("fr", frenchOverride)
+                    .UseHtmlFile(html)
+                    .UseCssFile(css)
+                    .AddCssFile(extraCss);
+            });
+
+            await using var app = builder.Build();
+            app.UseAuthentication();
+            app.UseAuthorization();
+            app.MapHealthPulseUI();
+            await app.StartAsync();
+            var client = app.GetTestClient();
+            Assert.Equal(HttpStatusCode.Unauthorized, (await client.GetAsync("/health-ui/i18n.js")).StatusCode);
+            Assert.Equal(HttpStatusCode.Unauthorized, (await client.GetAsync("/health-ui/app.css")).StatusCode);
+
+            client.DefaultRequestHeaders.Add("X-Test-User", "allowed");
+            var script = await client.GetStringAsync("/health-ui/i18n.js");
+            const string prefix = "window.HealthPulseTranslationConfig = ";
+            Assert.StartsWith(prefix, script);
+            using var configuration = JsonDocument.Parse(script[prefix.Length..script.IndexOf(';')]);
+            Assert.True(configuration.RootElement.GetProperty("detectBrowserLanguage").GetBoolean());
+            var translations = configuration.RootElement.GetProperty("translations");
+            Assert.Equal("Primary SQL", translations.GetProperty("en").GetProperty("checks.Main SQL").GetString());
+            Assert.Equal("État des vérifications", translations.GetProperty("fr").GetProperty("title").GetString());
+            Assert.Equal("Contrôles", translations.GetProperty("fr").GetProperty("controls").GetString());
+            Assert.Contains("Health check status", script);
+            Assert.Equal("body{color:red}\n.extra{color:blue}",
+                (await client.GetStringAsync("/health-ui/app.css")).Trim());
+            Assert.Equal("<html><title>Health check status</title><main data-default-title=\"true\"></main></html>",
+                await client.GetStringAsync("/health-ui/"));
+        }
+        finally
+        {
+            Directory.Delete(directory, recursive: true);
+        }
+    }
+
     private sealed class HeaderAuthenticationHandler(
         IOptionsMonitor<AuthenticationSchemeOptions> options,
         ILoggerFactory logger,

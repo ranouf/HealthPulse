@@ -42,6 +42,11 @@ builder.Services.AddHealthPulseUI(ui =>
     ui.AddCategory("Storage", checks => checks
         .AddAzureBlobStorage(name: "Attachments", timeout: TimeSpan.FromSeconds(4)));
     ui.AddCheck("Application", () => HealthCheckResult.Healthy());
+}, options =>
+{
+    options.DetectBrowserLanguage = true;
+    options.AddTranslationsFromFile("fr", "healthpulse.fr.json");
+    options.AddTranslationsFromFile("fr-CA", "healthpulse.fr-ca.json");
 });
 
 var app = builder.Build();

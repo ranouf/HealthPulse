@@ -6,7 +6,7 @@ HealthPulse adds a protected health dashboard to an ASP.NET Core application. It
 
 This screenshot comes from the [runnable sample](samples/HealthPulse.Demo/Program.cs). It uses real health check packages. SQL Server, Cosmos DB, and Blob Storage report **Unhealthy** because their local demo endpoints are unavailable; the local HTTP endpoint reports **Healthy**. Missing mail and payment settings report **Degraded**. All statuses come from executed checks.
 
-The dashboard interface is in English. Health check registration names and category tags are displayed as supplied by the application.
+The dashboard includes English text. You can add languages or override English strings with JSON files. Check names and categories use their registered text unless you provide translations for them.
 
 ## Install
 
@@ -83,6 +83,30 @@ builder.Services.AddHealthPulseUI(ui =>
 ```
 
 The Cosmos SDK also requires an explicit `Newtonsoft.Json` reference. The [full sample](samples/HealthPulse.Demo/Program.cs) defines `pingUrl`, `sql`, `CheckSetting`, and the Cosmos and Blob clients. **Main SQL** overrides the SQL package name; **azure_cosmosdb** uses the Cosmos package default. `AddCategory` replaces tags on its checks. **Shared API** keeps its two standard tags and appears in Database and Storage, but counts once. A divider separates **uri-group** and **Application**, which have no category heading, from the grouped checks. See the [usage guide](docs/USAGE.md) for the setup and the [health check package guide](docs/HEALTH_CHECK_PACKAGES.md) for more integrations.
+
+## Translate or customize the dashboard
+
+The second `AddHealthPulseUI` callback configures browser language detection, translation files, and optional UI files:
+
+```csharp
+builder.Services.AddHealthPulseUI(ui =>
+{
+    ui.AddCategory("Database", checks => checks
+        .AddSqlServer(sql, name: "Main SQL"));
+}, options =>
+{
+    options.DetectBrowserLanguage = true;
+    options.AddTranslationsFromFile("en", "healthpulse.en.json");
+    options.AddTranslationsFromFile("fr", "healthpulse.fr.json");
+    options.AddTranslationsFromFile("fr-CA", "healthpulse.fr-ca.json");
+
+    options.AddCssFile("healthpulse.custom.css"); // Appends CSS after the built-in stylesheet.
+    // options.UseCssFile("healthpulse.css"); // Replaces the built-in stylesheet.
+    // options.UseHtmlFile("healthpulse.html"); // Replaces the built-in page.
+});
+```
+
+For example, `healthpulse.fr.json` can contain `{"title":"État des contrôles","categories.Database":"Bases de données","checks.Main SQL":"SQL principal"}`. Each file is a flat JSON object of string keys and values. Later files for the same language overwrite earlier keys. Missing `fr-CA` keys fall back to `fr`, then English; English files override the built-in text. Files are read relative to the application's content root. See [translations and UI files](docs/USAGE.md#translations-and-ui-files) for the full behavior and the [built-in HTML template](src/HealthPulse/Assets/healthpulse.html) to copy before changing the page layout.
 
 ## Learn more
 

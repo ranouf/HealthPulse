@@ -18,6 +18,7 @@
   "eventDetails": "Détails du changement d'état",
   "previousStatus": "État précédent",
   "observedAt": "Observé le",
+  "close": "Fermer",
   "categories.Database": "Bases de données",
   "categories.Configuration": "Configuration",
   "categories.Storage": "Stockage",

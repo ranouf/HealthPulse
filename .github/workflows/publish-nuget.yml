@@ -2,16 +2,16 @@ name: Publish NuGet
 
 on:
   push:
-    tags: ['v*.*.*']
+    branches: [main]
   workflow_dispatch:
     inputs:
       tag:
-        description: Existing version tag (vX.Y.Z)
-        required: true
+        description: Existing version tag to retry (vX.Y.Z); leave empty to release main
+        required: false
         type: string
 
 permissions:
-  contents: read
+  contents: write
   id-token: write
   packages: write
 
@@ -19,10 +19,11 @@ jobs:
   publish:
     runs-on: ubuntu-latest
     steps:
-      - name: Checkout version tag
+      - name: Checkout release commit
         uses: actions/checkout@v4
         with:
-          ref: ${{ inputs.tag || github.ref_name }}
+          ref: ${{ inputs.tag || github.sha }}
+          fetch-depth: 0
 
       - name: Setup .NET 10
         uses: actions/setup-dotnet@v4
@@ -31,22 +32,34 @@ jobs:
           cache: true
           cache-dependency-path: '**/*.csproj'
 
-      - name: Verify tag and project version
+      - name: Determine release version
+        id: release
         shell: bash
         env:
-          RELEASE_TAG: ${{ inputs.tag || github.ref_name }}
+          RETRY_TAG: ${{ inputs.tag }}
         run: |
           set -euo pipefail
-          [[ "$RELEASE_TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "Expected vX.Y.Z tag"; exit 1; }
-          git rev-parse "refs/tags/$RELEASE_TAG" >/dev/null
-          version=$(dotnet msbuild src/HealthPulse/HealthPulse.csproj -getProperty:Version)
-          [[ "$RELEASE_TAG" == "v$version" ]] || { echo "Tag $RELEASE_TAG differs from project version $version"; exit 1; }
+          if [[ -n "$RETRY_TAG" ]]; then
+            [[ "$RETRY_TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "Expected vX.Y.Z tag"; exit 1; }
+            git rev-parse "refs/tags/$RETRY_TAG" >/dev/null
+            version="${RETRY_TAG#v}"
+            tag="$RETRY_TAG"
+          else
+            [[ "${GITHUB_REF}" == "refs/heads/main" ]] || { echo "Releases must start from main"; exit 1; }
+            version=$(python scripts/release_version.py src/HealthPulse/HealthPulse.csproj)
+            tag="v$version"
+            if git rev-parse -q --verify "refs/tags/$tag" >/dev/null; then
+              echo "Release tag $tag already exists"; exit 1
+            fi
+          fi
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
 
       - name: Restore
         run: dotnet restore HealthPulse.slnx --warnaserror
 
       - name: Build
-        run: dotnet build HealthPulse.slnx --configuration Release --no-restore -warnaserror -p:ContinuousIntegrationBuild=true
+        run: dotnet build HealthPulse.slnx --configuration Release --no-restore -warnaserror -p:ContinuousIntegrationBuild=true -p:Version=${{ steps.release.outputs.version }}
 
       - name: Setup Node.js
         uses: actions/setup-node@v4
@@ -56,11 +69,14 @@ jobs:
       - name: Test UI text
         run: node --test tests/i18n.test.mjs
 
+      - name: Test release versioning
+        run: python -m unittest discover -s tests -p 'test_release_version.py'
+
       - name: Test
-        run: dotnet test tests/HealthPulse.Tests/HealthPulse.Tests.csproj --configuration Release --no-build --no-restore
+        run: dotnet test tests/HealthPulse.Tests/HealthPulse.Tests.csproj --configuration Release --no-build --no-restore -p:Version=${{ steps.release.outputs.version }}
 
       - name: Pack
-        run: dotnet pack src/HealthPulse/HealthPulse.csproj --configuration Release --no-build --no-restore --output artifacts
+        run: dotnet pack src/HealthPulse/HealthPulse.csproj --configuration Release --no-build --no-restore --output artifacts -p:Version=${{ steps.release.outputs.version }}
 
       - name: Upload package
         uses: actions/upload-artifact@v4
@@ -68,6 +84,14 @@ jobs:
           name: healthpulse-nuget
           path: artifacts/*.*nupkg
           if-no-files-found: error
+
+      - name: Tag validated release
+        if: ${{ inputs.tag == '' }}
+        env:
+          RELEASE_TAG: ${{ steps.release.outputs.tag }}
+        run: |
+          git tag "$RELEASE_TAG"
+          git push origin "refs/tags/$RELEASE_TAG"
 
       - name: Request short-lived NuGet.org key
         uses: NuGet/login@v1

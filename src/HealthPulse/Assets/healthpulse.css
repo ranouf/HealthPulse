@@ -45,6 +45,7 @@ body{margin:0;font:16px system-ui,sans-serif}header{display:flex;flex-wrap:wrap;
 .status-dialog-content{padding:24px}
 .event-detail-name{margin:0 0 12px;color:var(--muted)}
 .status-dialog-content .metric{margin-top:12px}
+.diagnostic-stack{overflow-wrap:anywhere;white-space:pre-wrap;font-size:12px}
 .event-detail-description{margin:12px 0 0;color:#51636f}
 .chart-point.healthy{fill:#39ad74}.chart-point.degraded{fill:#e4b44f}.chart-point.unhealthy{fill:#dc6258}
 .chart-tooltip{transform:none}

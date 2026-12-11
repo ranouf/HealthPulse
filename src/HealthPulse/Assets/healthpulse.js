@@ -11,7 +11,7 @@
   const changeRefresh = document.getElementById('change-refresh');
   const search = document.getElementById('monitor-search');
   const { t, locale, label } = window.HealthPulseI18n;
-  const historyKey = 'healthpulse-history-v1';
+  const historyKey = 'healthpulse-history-v2';
   const samplesKey = 'healthpulse-samples-v1';
   const historyCutoffMs = 7 * 24 * 60 * 60 * 1000;
   const labels = { healthy: t('healthy'), degraded: t('degraded'),
@@ -21,6 +21,7 @@
   let monitors = [];
   let categoryOrder = [];
   let selectedKey = null;
+  let selectedHistoryAt = null;
   const expandedGroups = new Map();
   let refreshSeconds = 30;
   let refreshTimer;
@@ -65,9 +66,10 @@
   function remember(monitor, now) {
     const previousSamples = Array.isArray(samples[monitor.key]) ? samples[monitor.key] : [];
     const previous = previousSamples[previousSamples.length - 1];
-    if (previous && previous.state !== monitor.state || !previous && monitor.state === 'unhealthy') {
+    if (previous && previous.state !== monitor.state) {
       history.unshift({ at: now, key: monitor.key, name: monitor.rawName,
-        state: monitor.state, description: monitor.description,
+        previousState: previous.state, state: monitor.state, duration: monitor.duration,
+        description: monitor.description,
         descriptionKey: monitor.descriptionKey });
     }
     previousSamples.push({ at: now, state: monitor.state, duration: monitor.duration,
@@ -118,6 +120,7 @@
       button.appendChild(sampleBars(monitor));
       button.addEventListener('click', () => {
         selectedKey = monitor.key;
+        selectedHistoryAt = null;
         renderList();
         renderDetail();
         detail.scrollIntoView({ block: 'start', behavior: 'smooth' });
@@ -190,7 +193,7 @@
       svg.appendChild(node);
       return node;
     };
-    const maximum = Math.max(100, ...points.map(item => item.duration));
+    const maximum = Math.ceil(Math.max(5, ...points.map(item => item.duration)) * 1.2);
     const x = index => 42 + index * 588 / (points.length - 1);
     const y = duration => 150 - duration * 128 / maximum;
     for (let index = 0; index <= 4; index += 1) {
@@ -210,36 +213,55 @@
     const tooltip = element('div', 'chart-tooltip');
     tooltip.hidden = true;
     tooltip.setAttribute('role', 'status');
+    let activePoint = -1;
     points.forEach((point, index) => {
       const coordinateX = x(index);
       const coordinateY = y(point.duration);
+      create('circle', { cx: coordinateX, cy: coordinateY, r: 4,
+        class: `chart-point ${point.state}` });
       const circle = create('circle', { cx: coordinateX, cy: coordinateY, r: 6,
         class: 'chart-focus-point', visibility: 'hidden' });
-      const hit = create('rect', { x: coordinateX - 8, y: 16, width: 16, height: 138,
+      const hitLeft = index ? (x(index - 1) + coordinateX) / 2 : 42;
+      const hitRight = index < points.length - 1 ? (coordinateX + x(index + 1)) / 2 : 630;
+      const hit = create('rect', { x: hitLeft, y: 16, width: hitRight - hitLeft, height: 138,
         class: 'chart-hit-area', tabindex: 0, role: 'button' });
       const details = `${labels[point.state] || t('unknownStatus')} · ${new Date(point.at).toLocaleString(locale)} · ${point.duration} ms`;
       hit.setAttribute('aria-label', details);
-      const show = () => {
+      const show = event => {
         circle.setAttribute('visibility', 'visible');
-        const heading = element('span', 'tooltip-heading');
-        heading.append(element('strong', '', t('check')), statusBadge(point.state));
-        tooltip.replaceChildren(heading,
-          element('span', '', new Date(point.at).toLocaleString(locale)),
-          element('span', '', `${t('responseTime')} : ${point.duration} ms`));
+        if (activePoint !== index) {
+          const heading = element('span', 'tooltip-heading');
+          heading.append(element('strong', '', t('check')), statusBadge(point.state));
+          tooltip.replaceChildren(heading,
+            element('span', '', new Date(point.at).toLocaleString(locale)),
+            element('span', '', `${t('responseTime')} : ${point.duration} ms`));
+          activePoint = index;
+        }
         const svgBounds = svg.getBoundingClientRect();
         const sectionBounds = section.getBoundingClientRect();
-        const pointX = svgBounds.left - sectionBounds.left + coordinateX / 640 * svgBounds.width;
-        const pointY = svgBounds.top - sectionBounds.top + coordinateY / 190 * svgBounds.height;
+        const anchorX = Number.isFinite(event.clientX) ? event.clientX :
+          svgBounds.left + coordinateX / 640 * svgBounds.width;
+        const anchorY = Number.isFinite(event.clientY) ? event.clientY :
+          svgBounds.top + coordinateY / 190 * svgBounds.height;
+        const pointX = anchorX - sectionBounds.left;
+        const pointY = anchorY - sectionBounds.top;
         tooltip.hidden = false;
-        tooltip.style.left = `${pointX + 206 > sectionBounds.width ? pointX - 206 : pointX + 16}px`;
-        tooltip.style.top = `${Math.max(tooltip.offsetHeight / 2,
-          Math.min(sectionBounds.height - tooltip.offsetHeight / 2, pointY))}px`;
+        const width = tooltip.offsetWidth;
+        const height = tooltip.offsetHeight;
+        const desiredLeft = pointX + width + 16 <= sectionBounds.width
+          ? pointX + 16 : pointX - width - 16;
+        const desiredTop = pointY - height - 12 >= 0
+          ? pointY - height - 12 : pointY + 12;
+        tooltip.style.left = `${Math.max(0, Math.min(sectionBounds.width - width, desiredLeft))}px`;
+        tooltip.style.top = `${Math.max(0, Math.min(sectionBounds.height - height, desiredTop))}px`;
       };
       const hide = () => {
         circle.setAttribute('visibility', 'hidden');
         tooltip.hidden = true;
+        activePoint = -1;
       };
       hit.addEventListener('mouseenter', show);
+      hit.addEventListener('mousemove', show);
       hit.addEventListener('mouseleave', hide);
       hit.addEventListener('focus', show);
       hit.addEventListener('blur', hide);
@@ -258,17 +280,53 @@
       section.appendChild(element('p', 'empty-message', t('noStateChange')));
       return section;
     }
+    const layout = element('div', 'history-layout');
     const scroll = element('div', 'history-scroll');
     const list = element('ol', 'event-list');
+    const panel = element('aside', 'event-detail-panel');
+    panel.setAttribute('aria-label', t('eventDetails'));
+    panel.hidden = true;
+    const buttons = [];
+    const showEvent = event => {
+      selectedHistoryAt = event.at;
+      layout.classList.add('has-selection');
+      panel.hidden = false;
+      buttons.forEach(({ button, at }) => {
+        const selected = at === event.at;
+        button.classList.toggle('selected', selected);
+        button.setAttribute('aria-pressed', String(selected));
+      });
+      panel.replaceChildren(
+        element('h4', '', t('eventDetails')),
+        element('p', 'event-detail-name', monitor.name),
+        statusBadge(event.state),
+        metric(t('previousStatus'), labels[event.previousState] || t('unknownStatus')),
+        metric(t('observedAt'), new Date(event.at).toLocaleString(locale)));
+      if (monitor.kind === 'check') {
+        panel.appendChild(metric(t('responseTime'),
+          Number.isFinite(event.duration) ? `${event.duration} ms` : t('notMeasured')));
+      }
+      panel.appendChild(element('p', 'event-detail-description',
+        event.descriptionKey ? t(event.descriptionKey) : event.description || ''));
+    };
     for (const event of events) {
       const item = element('li', 'event');
+      const button = element('button', 'history-event-button');
+      button.type = 'button';
+      button.setAttribute('aria-pressed', 'false');
       const top = element('div', 'event-top');
       top.append(statusBadge(event.state), element('time', '', new Date(event.at).toLocaleString(locale)));
-      item.append(top, element('p', '', event.descriptionKey ? t(event.descriptionKey) : event.description));
+      button.append(top, element('p', '', event.descriptionKey ? t(event.descriptionKey) : event.description));
+      button.addEventListener('click', () => showEvent(event));
+      item.appendChild(button);
+      buttons.push({ button, at: event.at });
       list.appendChild(item);
     }
     scroll.appendChild(list);
-    section.appendChild(scroll);
+    layout.append(scroll, panel);
+    section.appendChild(layout);
+    const selected = events.find(event => event.at === selectedHistoryAt);
+    if (selected) showEvent(selected);
     return section;
   }
 

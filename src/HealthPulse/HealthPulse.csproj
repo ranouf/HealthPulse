@@ -10,7 +10,7 @@
     <Copyright>Copyright (c) 2026 ranouf</Copyright>
     <PackageProjectUrl>https://github.com/ranouf/HealthPulse</PackageProjectUrl>
     <PackageLicenseExpression>MIT</PackageLicenseExpression>
-    <PackageReleaseNotes>See https://github.com/ranouf/HealthPulse/blob/main/CHANGELOG.md for release changes.</PackageReleaseNotes>
+    <PackageIcon>healthpulse.png</PackageIcon>
     <PackageTags>healthcheck;aspnetcore;monitoring;dashboard</PackageTags>
     <PackageReadmeFile>README.md</PackageReadmeFile>
     <RepositoryUrl>https://github.com/ranouf/HealthPulse</RepositoryUrl>
@@ -26,5 +26,6 @@
     <FrameworkReference Include="Microsoft.AspNetCore.App" />
     <EmbeddedResource Include="Assets/*" />
     <None Include="../../README.md" Pack="true" PackagePath="/" Link="README.md" />
+    <None Include="../../assets/healthpulse.png" Pack="true" PackagePath="/" Link="healthpulse.png" />
   </ItemGroup>
 </Project>

@@ -55,6 +55,17 @@ jobs:
           echo "version=$version" >> "$GITHUB_OUTPUT"
           echo "tag=$tag" >> "$GITHUB_OUTPUT"
 
+      - name: Prepare release notes
+        env:
+          RELEASE_VERSION: ${{ steps.release.outputs.version }}
+        run: |
+          python scripts/release_notes.py "$RELEASE_VERSION" --output release-notes.md
+          {
+            echo 'PackageReleaseNotes<<HEALTHPULSE_RELEASE_NOTES'
+            cat release-notes.md
+            echo 'HEALTHPULSE_RELEASE_NOTES'
+          } >> "$GITHUB_ENV"
+
       - name: Restore
         run: dotnet restore HealthPulse.slnx --warnaserror
 
@@ -70,7 +81,7 @@ jobs:
         run: node --test tests/i18n.test.mjs
 
       - name: Test release versioning
-        run: python -m unittest discover -s tests -p 'test_release_version.py'
+        run: python -m unittest discover -s tests -p 'test_release*.py'
 
       - name: Test
         run: dotnet test tests/HealthPulse.Tests/HealthPulse.Tests.csproj --configuration Release --no-build --no-restore -p:Version=${{ steps.release.outputs.version }}
@@ -113,3 +124,12 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: dotnet nuget push 'artifacts/*.nupkg' --source github --api-key "$GITHUB_TOKEN" --skip-duplicate --no-symbols
+
+      - name: Create GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ${{ steps.release.outputs.tag }}
+        run: |
+          if ! gh release view "$RELEASE_TAG" >/dev/null 2>&1; then
+            gh release create "$RELEASE_TAG" --title "$RELEASE_TAG" --notes-file release-notes.md --verify-tag
+          fi

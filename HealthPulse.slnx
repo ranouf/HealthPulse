@@ -1,0 +1,4 @@
+<Solution>
+  <Project Path="src/HealthPulse/HealthPulse.csproj" />
+  <Project Path="tests/HealthPulse.Tests/HealthPulse.Tests.csproj" />
+</Solution>

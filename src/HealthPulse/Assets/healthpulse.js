@@ -156,6 +156,10 @@
       monitors.filter(monitor => monitor.kind === 'provider' && matches(monitor)));
     const ungrouped = checks.filter(monitor => !monitor.categories.length && matches(monitor));
     if (ungrouped.length) {
+      const lastGroup = monitorList.lastElementChild;
+      if (lastGroup?.classList.contains('monitor-group')) {
+        lastGroup.classList.add('before-uncategorized');
+      }
       const list = element('div', monitorList.childElementCount
         ? 'uncategorized-checks with-separator' : 'uncategorized-checks');
       ungrouped.forEach(monitor => appendItem(list, monitor));

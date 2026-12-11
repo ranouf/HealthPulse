@@ -6,8 +6,8 @@ on:
   workflow_dispatch:
     inputs:
       tag:
-        description: Existing version tag to retry (vX.Y.Z); leave empty to release main
-        required: false
+        description: Existing version tag to retry (vX.Y.Z)
+        required: true
         type: string
 
 permissions:
@@ -86,7 +86,7 @@ jobs:
           if-no-files-found: error
 
       - name: Tag validated release
-        if: ${{ inputs.tag == '' }}
+        if: ${{ github.event_name == 'push' }}
         env:
           RELEASE_TAG: ${{ steps.release.outputs.tag }}
         run: |

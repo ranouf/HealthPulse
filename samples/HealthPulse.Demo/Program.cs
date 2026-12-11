@@ -9,15 +9,20 @@ var builder = WebApplication.CreateBuilder(args);
 builder.Services.AddAuthentication("demo")
     .AddScheme<AuthenticationSchemeOptions, DemoAuthenticationHandler>("demo", _ => { });
 builder.Services.AddAuthorization();
-builder.Services.AddHealthChecks()
-    .AddCheck("database", () => Environment.GetEnvironmentVariable("HEALTHPULSE_DEMO_FAIL") == "1"
-        ? HealthCheckResult.Unhealthy()
-        : HealthCheckResult.Healthy())
-    .AddCheck("api", () => HealthCheckResult.Healthy());
-builder.Services.AddHealthPulseUI(options => options
-    .AddProvider("Database", "infrastructure", "database", configurationKeys: ["Demo:Database"])
-    .AddProvider("SMTP", "messaging", configurationKeys: ["Demo:Mail"]));
-builder.Configuration["Demo:Database"] = "sample-only";
+builder.Services.AddHealthPulseUI(ui =>
+{
+    ui.AddCategory("Database", checks => checks
+        .AddCheck("Main database", () => Environment.GetEnvironmentVariable("HEALTHPULSE_DEMO_FAIL") == "1"
+            ? HealthCheckResult.Unhealthy()
+            : HealthCheckResult.Healthy()));
+    ui.AddCategory("Configuration", checks => checks
+        .AddCheck("Mail settings", () => HealthCheckResult.Healthy())
+        .AddCheck("Payment settings", () => HealthCheckResult.Healthy()));
+    ui.AddCategory("Storage", checks => checks
+        .AddCheck("Attachments", () => HealthCheckResult.Healthy()));
+    ui.AddCheck("Shared dependency", () => HealthCheckResult.Healthy(), tags: ["Database", "Storage"]);
+    ui.AddCheck("Application", () => HealthCheckResult.Healthy());
+});
 
 var app = builder.Build();
 app.UseAuthentication();

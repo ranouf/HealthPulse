@@ -73,11 +73,11 @@ public sealed class HealthPulseEndpointTests
         Assert.DoesNotContain("<Storage>", html);
         Assert.DoesNotContain("The status changes observed", html);
         Assert.Contains("monitor-sidebar", await client.GetStringAsync("/health-ui/app.css"));
-        Assert.Contains("ヘルスチェックの状態", await client.GetStringAsync("/health-ui/i18n.js"));
+        Assert.Contains("Health check status", await client.GetStringAsync("/health-ui/i18n.js"));
     }
 
     [Fact]
-    public async Task RegisteredChecksUseKnownLabelsWithoutChangingTheirNames()
+    public async Task CategoriesReplaceTagsAndUncategorizedChecksRemainVisible()
     {
         var builder = WebApplication.CreateBuilder();
         builder.WebHost.UseTestServer();
@@ -85,11 +85,19 @@ public sealed class HealthPulseEndpointTests
             .AddScheme<AuthenticationSchemeOptions, HeaderAuthenticationHandler>("test", _ => { });
         builder.Services.AddAuthorization();
         builder.Services.AddHealthChecks()
-            .AddCheck("sqlserver", () => HealthCheckResult.Healthy())
-            .AddCheck("my-custom-database", () => HealthCheckResult.Healthy());
-        builder.Services.AddHealthPulseUI();
-        builder.Services.AddHealthChecks()
-            .AddCheck("azure_cosmosdb", () => HealthCheckResult.Healthy());
+            .AddCheck("existing", () => HealthCheckResult.Healthy(), tags: ["Storage", "Database"]);
+        builder.Services.AddHealthPulseUI(ui =>
+        {
+            ui.AddCategory("Database", checks => checks
+                .AddCheck("main-sql", () => HealthCheckResult.Healthy(), tags: ["old-tag"])
+                .AddCheck("cosmos", () => HealthCheckResult.Healthy()));
+            ui.AddCategory("Configuration", checks => checks
+                .AddCheck("mail-settings", () => HealthCheckResult.Healthy())
+                .AddCheck("payment-settings", () => HealthCheckResult.Healthy()));
+            ui.AddCheck("multi-category", () => HealthCheckResult.Healthy(),
+                tags: ["Database", "Storage"]);
+            ui.AddCheck("uncategorized", () => HealthCheckResult.Healthy());
+        });
 
         await using var app = builder.Build();
         app.UseAuthentication();
@@ -100,11 +108,19 @@ public sealed class HealthPulseEndpointTests
         client.DefaultRequestHeaders.Add("X-Test-User", "allowed");
 
         using var snapshot = JsonDocument.Parse(await client.GetStringAsync("/health-ui/status"));
+        Assert.Equal(["Database", "Configuration"], snapshot.RootElement.GetProperty("categories")
+            .EnumerateArray().Select(category => category.GetString()));
         var checks = snapshot.RootElement.GetProperty("checks").EnumerateArray().ToDictionary(
             check => check.GetProperty("name").GetString()!);
-        Assert.Equal("checkSqlServer", checks["sqlserver"].GetProperty("labelKey").GetString());
-        Assert.Equal("checkCosmosDb", checks["azure_cosmosdb"].GetProperty("labelKey").GetString());
-        Assert.Equal(JsonValueKind.Null, checks["my-custom-database"].GetProperty("labelKey").ValueKind);
+        Assert.Equal(["Database"], checks["main-sql"].GetProperty("categories")
+            .EnumerateArray().Select(category => category.GetString()));
+        Assert.Equal(["Configuration"], checks["mail-settings"].GetProperty("categories")
+            .EnumerateArray().Select(category => category.GetString()));
+        Assert.Equal(["Database", "Storage"], checks["multi-category"].GetProperty("categories")
+            .EnumerateArray().Select(category => category.GetString()));
+        Assert.Empty(checks["uncategorized"].GetProperty("categories").EnumerateArray());
+        Assert.Equal(["Storage", "Database"], checks["existing"].GetProperty("categories")
+            .EnumerateArray().Select(category => category.GetString()));
         Assert.Empty(snapshot.RootElement.GetProperty("providers").EnumerateArray());
     }
 

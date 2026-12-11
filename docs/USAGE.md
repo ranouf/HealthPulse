@@ -14,6 +14,7 @@ Once HealthPulse is released on NuGet.org, install it in your application:
 
 ```bash
 dotnet add package HealthPulse.AspNetCore
+dotnet add package AspNetCore.HealthChecks.SqlServer
 ```
 
 To try a checkout before publication, add a project reference instead. Adjust the paths to your solution:
@@ -24,7 +25,7 @@ dotnet add path/to/MyApplication.csproj reference src/HealthPulse/HealthPulse.cs
 
 ## Configure your application
 
-Register a real health check using its package or your own `IHealthCheck` implementation. Give it a stable, unique name. Then register the HealthPulse UI and map its routes after authentication and authorization middleware:
+This example uses the SQL Server health check package. Give the check a stable, unique name. Then register the HealthPulse UI and map its routes after authentication and authorization middleware:
 
 ```csharp
 using HealthPulse;
@@ -36,7 +37,9 @@ builder.Services.AddAuthentication("Cookies").AddCookie("Cookies");
 builder.Services.AddAuthorization();
 
 builder.Services.AddHealthChecks()
-    .AddCheck<DatabaseHealthCheck>("database");
+    .AddSqlServer(
+        connectionString: builder.Configuration.GetConnectionString("Database")!,
+        name: "database");
 
 builder.Services.AddHealthPulseUI(options => options
     .AddProvider(
@@ -52,7 +55,7 @@ app.MapHealthPulseUI();
 app.Run();
 ```
 
-`DatabaseHealthCheck` represents an `IHealthCheck` implementation supplied by your application. See the [package list](HEALTH_CHECK_PACKAGES.md) for an example using a ready-made SQL Server check. The application must provide `ConnectionStrings:Database` through its usual configuration system. Never put a real connection string in source control.
+The SQL Server package performs the real connectivity check. The application must provide `ConnectionStrings:Database` through its usual configuration system. Never put a real connection string in source control. See the [package guide](HEALTH_CHECK_PACKAGES.md) for PostgreSQL, Redis, HTTP, and other integrations. You can also register your own `IHealthCheck` implementation.
 
 Open `/health-ui/` after signing in. The **JSON inventory** link below the title opens `/health-ui/status`.
 

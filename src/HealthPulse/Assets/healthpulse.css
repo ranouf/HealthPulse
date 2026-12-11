@@ -47,6 +47,7 @@ body{margin:0;font:16px system-ui,sans-serif}header{display:flex;flex-wrap:wrap;
 .status-dialog-content .metric{margin-top:12px}
 .diagnostic-stack{overflow-wrap:anywhere;white-space:pre-wrap;font-size:12px}
 .diagnostic-stack-details{margin-top:12px}.diagnostic-stack-details summary{cursor:pointer;color:#235a93}
+.event-exception{margin:16px 0;padding:14px;border:1px solid #efd6d2;border-radius:10px;background:#fff7f6;overflow-wrap:anywhere}.event-exception strong{display:block;margin-bottom:6px}.event-exception p{margin:0}
 .event-detail-description{margin:12px 0 0;color:#51636f}
 .chart-point.healthy{fill:#39ad74}.chart-point.degraded{fill:#e4b44f}.chart-point.unhealthy{fill:#dc6258}
 .chart-tooltip{transform:none}

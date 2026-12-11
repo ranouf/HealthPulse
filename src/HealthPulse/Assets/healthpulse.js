@@ -327,19 +327,34 @@
       const content = element('div', 'status-dialog-content');
       content.append(
         element('p', 'event-detail-name', monitor.name),
-        statusBadge(event.state),
+        statusBadge(event.state));
+      if (event.exception) {
+        const errorSummary = element('section', 'event-exception');
+        errorSummary.append(element('strong', '', t('exception')),
+          element('p', '', `${event.exception.type}: ${event.exception.message}`));
+        if (event.exception.stackTrace) {
+          const stack = element('details', 'diagnostic-stack-details');
+          stack.append(element('summary', '', 'Stack trace'),
+            element('pre', 'diagnostic-stack', event.exception.stackTrace));
+          errorSummary.appendChild(stack);
+        }
+        content.appendChild(errorSummary);
+      }
+      content.append(
         metric(t('previousStatus'), labels[event.previousState] || t('unknownStatus')),
         metric(t('observedAt'), new Date(event.at).toLocaleString(locale)));
       if (monitor.kind === 'check') {
         content.appendChild(metric(t('responseTime'),
           Number.isFinite(event.duration) ? `${event.duration} ms` : t('notMeasured')));
       }
-      content.appendChild(element('p', 'event-detail-description',
-        event.description || (event.descriptionKey ? t(event.descriptionKey) : '')));
-      if (event.exception || Object.keys(event.data || {}).length) {
+      const description = event.description || (event.descriptionKey ? t(event.descriptionKey) : '');
+      if (description && description !== event.exception?.message) {
+        content.appendChild(element('p', 'event-detail-description', description));
+      }
+      if (event.exception?.innerException || Object.keys(event.data || {}).length) {
         const diagnostics = element('section', 'settings-panel');
         diagnostics.appendChild(element('h3', '', t('diagnostics')));
-        let error = event.exception;
+        let error = event.exception?.innerException;
         while (error) {
           diagnostics.appendChild(element('p', 'setting', `${error.type}: ${error.message}`));
           if (error.stackTrace) {

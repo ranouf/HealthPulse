@@ -6,11 +6,11 @@ HealthPulse adds a protected health dashboard to an ASP.NET Core application. It
 
 This screenshot comes from the [runnable sample](samples/HealthPulse.Demo/Program.cs). It uses real health check packages for SQL Server, Cosmos DB, Blob Storage, and HTTP services. Missing mail and payment settings report **Degraded**. All statuses come from executed checks.
 
-![HealthPulse status change details after selecting a failed HTTP check](docs/images/healthpulse-status-change-details.jpg)
+![Main SQL status change details showing its exception above the previous status](docs/images/healthpulse-status-change-sql.jpg)
 
 ![Main SQL diagnostics in the right-side overlay, including the SqlException](docs/images/healthpulse-sql-diagnostics.jpg)
 
-The two screenshots show the same browser-local sequence. Select a status change to open a right-side overlay with its previous state, time, response duration, and any diagnostics recorded for that change. To inspect a check that is already failing, select the check and use **View diagnostics** to open its current description, exception, and data in the right-side panel. The [usage guide](docs/USAGE.md#browser-behavior) also shows the graph tooltip.
+The status-change screenshot shows a real **Main SQL** transition from Healthy to Failed. Its exception appears immediately below the failed state in the right-side overlay, before the previous state, time, and response duration. To inspect a check that is already failing without a recorded transition, select the check and use **View diagnostics**. The [usage guide](docs/USAGE.md#browser-behavior) also shows the graph tooltip.
 
 The dashboard includes English text and a language dropdown. You can add languages or override English strings with JSON files. Check names and categories use their registered text unless you provide translations for them.
 

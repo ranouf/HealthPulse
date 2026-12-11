@@ -9,7 +9,7 @@ using Microsoft.Extensions.Options;
 
 namespace HealthPulse;
 
-/// <summary>Registers and maps the protected HealthPulse dashboard.</summary>
+/// <summary>Registers and maps the HealthPulse dashboard.</summary>
 public static class HealthPulseEndpointExtensions
 {
     private static readonly Lazy<string> DashboardScript = new(() => ReadAsset("healthpulse.js"));
@@ -40,10 +40,10 @@ public static class HealthPulseEndpointExtensions
         return services;
     }
 
-    /// <summary>Maps the authorized HTML page, status JSON and embedded assets.</summary>
+    /// <summary>Maps the HTML page, status JSON and embedded assets.</summary>
     /// <param name="endpoints">Application endpoint route builder.</param>
     /// <param name="pattern">URL prefix for the dashboard; defaults to /health-ui.</param>
-    /// <returns>The authorized route group.</returns>
+    /// <returns>The route group, which the host can protect with authorization.</returns>
     public static RouteGroupBuilder MapHealthPulseUI(
         this IEndpointRouteBuilder endpoints,
         string pattern = "/health-ui")
@@ -51,7 +51,7 @@ public static class HealthPulseEndpointExtensions
         ArgumentNullException.ThrowIfNull(endpoints);
         ArgumentException.ThrowIfNullOrWhiteSpace(pattern);
 
-        var group = endpoints.MapGroup(pattern.TrimEnd('/')).RequireAuthorization();
+        var group = endpoints.MapGroup(pattern.TrimEnd('/'));
         group.AddEndpointFilter(async (context, next) =>
         {
             var response = context.HttpContext.Response;

@@ -1,6 +1,6 @@
 # HealthPulse.AspNetCore
 
-HealthPulse adds a protected health dashboard to an ASP.NET Core application. It displays checks registered with `AddHealthChecks()` and, optionally, an inventory of external providers. The dashboard shows check status, response time, recent measurements, and whether required configuration keys are present. It also shows health check descriptions, exception details, and data returned by the checks. Restrict dashboard access to trusted users: check diagnostics may contain sensitive information. Configuration values are not included in the provider inventory.
+HealthPulse adds a health dashboard to an ASP.NET Core application. It displays checks registered with `AddHealthChecks()` and, optionally, an inventory of external providers. The dashboard shows check status, response time, recent measurements, and whether required configuration keys are present. It also shows health check descriptions, exception details, and data returned by the checks. Check diagnostics may contain sensitive information; configure access in the host application when needed. Configuration values are not included in the provider inventory.
 
 ![HealthPulse dashboard showing real SQL Server, Cosmos DB, Azure Blob Storage, and HTTP checks](https://raw.githubusercontent.com/ranouf/HealthPulse/main/docs/images/healthpulse-real-checks.jpg)
 
@@ -30,10 +30,6 @@ using HealthPulse;
 
 var builder = WebApplication.CreateBuilder(args);
 
-// Keep or configure the authentication scheme used by your application.
-builder.Services.AddAuthentication("Cookies").AddCookie("Cookies");
-builder.Services.AddAuthorization();
-
 builder.Services.AddHealthPulseUI(ui =>
 {
     ui.AddCategory("Database", checks => checks.AddSqlServer(
@@ -42,15 +38,19 @@ builder.Services.AddHealthPulseUI(ui =>
 });
 
 var app = builder.Build();
-app.UseAuthentication();
-app.UseAuthorization();
 app.MapHealthPulseUI();
 app.Run();
 ```
 
 Supply `ConnectionStrings:Database` through your application's secure configuration. The SQL Server package runs the actual check. HealthPulse displays it under **Database** using the registration name **Main SQL**. The category replaces any tags supplied to `AddSqlServer`, including tags used by other health check endpoints.
 
-Your application must provide a sign-in flow for its authentication scheme. Users authorized by its default ASP.NET Core authorization policy can open `/health-ui/`; `/health-ui/status` returns JSON. The page and its assets also require authorization.
+Open `/health-ui/` in a browser; `/health-ui/status` returns JSON. HealthPulse does not require authentication or authorization by default. To restrict access, configure authentication in your application and apply its policy to the returned route group:
+
+```csharp
+app.MapHealthPulseUI().RequireAuthorization();
+```
+
+This protects the page, JSON, and assets together. Your application can use Basic authentication or any other ASP.NET Core authentication scheme. An application-wide fallback authorization policy still applies to these routes. Check diagnostics may contain sensitive details, so choose access rules appropriate for your deployment.
 
 ## See the category rules with real checks
 

@@ -19,7 +19,7 @@ namespace HealthPulse.Tests;
 public sealed class HealthPulseEndpointTests
 {
     [Fact]
-    public async Task RoutesRequireAuthorizationAndHideSecrets()
+    public async Task HostCanRequireAuthorizationAndHideConfigurationValues()
     {
         var builder = WebApplication.CreateBuilder();
         builder.WebHost.UseTestServer();
@@ -42,7 +42,7 @@ public sealed class HealthPulseEndpointTests
         await using var app = builder.Build();
         app.UseAuthentication();
         app.UseAuthorization();
-        app.MapHealthPulseUI();
+        app.MapHealthPulseUI().RequireAuthorization();
         await app.StartAsync();
         var client = app.GetTestClient();
 
@@ -86,6 +86,26 @@ public sealed class HealthPulseEndpointTests
         Assert.DoesNotContain("The status changes observed", html);
         Assert.Contains("monitor-sidebar", await client.GetStringAsync("/health-ui/app.css"));
         Assert.Contains("Health check status", await client.GetStringAsync("/health-ui/i18n.js"));
+    }
+
+    [Fact]
+    public async Task RoutesArePublicWithoutHostAuthorization()
+    {
+        var builder = WebApplication.CreateBuilder();
+        builder.WebHost.UseTestServer();
+        builder.Services.AddHealthPulseUI();
+        builder.Services.AddHealthChecks().AddCheck("application", () => HealthCheckResult.Healthy());
+
+        await using var app = builder.Build();
+        app.MapHealthPulseUI();
+        await app.StartAsync();
+        var client = app.GetTestClient();
+
+        foreach (var path in new[] { "/health-ui/", "/health-ui/status", "/health-ui/app.js",
+                     "/health-ui/i18n.js", "/health-ui/app.css" })
+        {
+            Assert.Equal(HttpStatusCode.OK, (await client.GetAsync(path)).StatusCode);
+        }
     }
 
     [Fact]
@@ -175,8 +195,8 @@ public sealed class HealthPulseEndpointTests
             app.MapHealthPulseUI();
             await app.StartAsync();
             var client = app.GetTestClient();
-            Assert.Equal(HttpStatusCode.Unauthorized, (await client.GetAsync("/health-ui/i18n.js")).StatusCode);
-            Assert.Equal(HttpStatusCode.Unauthorized, (await client.GetAsync("/health-ui/app.css")).StatusCode);
+            Assert.Equal(HttpStatusCode.OK, (await client.GetAsync("/health-ui/i18n.js")).StatusCode);
+            Assert.Equal(HttpStatusCode.OK, (await client.GetAsync("/health-ui/app.css")).StatusCode);
 
             client.DefaultRequestHeaders.Add("X-Test-User", "allowed");
             var script = await client.GetStringAsync("/health-ui/i18n.js");

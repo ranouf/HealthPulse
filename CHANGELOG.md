@@ -4,6 +4,10 @@ Notable changes to HealthPulse.AspNetCore are recorded here. The major number is
 
 ## Unreleased
 
+### Changed
+
+- Dashboard, JSON, and asset routes are public by default. Host applications can protect the returned route group with their own authentication and authorization policy.
+
 ### Added
 
 - Protected ASP.NET Core health check dashboard and JSON status endpoint.

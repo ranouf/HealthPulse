@@ -95,7 +95,10 @@ public static class HealthPulseEndpointExtensions
                 HealthStatus.Degraded => "degraded",
                 _ => "unhealthy"
             },
-            Math.Round(entry.Value.Duration.TotalMilliseconds)
+            Math.Round(entry.Value.Duration.TotalMilliseconds),
+            entry.Value.Description,
+            entry.Value.Exception is { } exception ? ToExceptionDetails(exception) : null,
+            entry.Value.Data.ToDictionary(item => item.Key, item => item.Value?.ToString())
         )).ToArray();
 
         var providers = options.Providers.Select(provider =>
@@ -155,7 +158,17 @@ public static class HealthPulseEndpointExtensions
         IReadOnlyList<string> Categories,
         IReadOnlyList<HealthPulseProviderStatus> Providers);
 
-    private sealed record HealthPulseCheck(string Name, IReadOnlyList<string> Categories, string State, double Duration);
+    private static HealthPulseException ToExceptionDetails(Exception exception) =>
+        new(exception.GetType().FullName ?? exception.GetType().Name,
+            exception.Message, exception.StackTrace,
+            exception.InnerException is { } inner ? ToExceptionDetails(inner) : null);
+
+    private sealed record HealthPulseCheck(string Name, IReadOnlyList<string> Categories, string State,
+        double Duration, string? Description, HealthPulseException? Exception,
+        IReadOnlyDictionary<string, string?> Data);
+
+    private sealed record HealthPulseException(string Type, string Message, string? StackTrace,
+        HealthPulseException? InnerException);
 
     private sealed record HealthPulseProviderStatus(
         string Name,

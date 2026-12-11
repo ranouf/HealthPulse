@@ -154,7 +154,7 @@ A provider is marked **connected** only when it has at least one present configu
 
 The entire route group calls `RequireAuthorization()` and uses the application's **default** authorization policy. Configure `AddAuthentication`, `AddAuthorization`, `UseAuthentication`, and `UseAuthorization` in the host application. Restrict network access as appropriate for operational data.
 
-The JSON object contains `checkedAtEpochMs`, an overall `status`, ordered `categories`, a `checks` array, and a `providers` array. A check includes its registered `name`, its `categories` from tags, `state`, and `duration` in milliseconds. Provider entries include their name, category, configuration, connection and authentication states, and configuration-key names with presence flags. HealthPulse omits configuration values, check descriptions, and exceptions. Responses set `Cache-Control: no-store`.
+The JSON object contains `checkedAtEpochMs`, an overall `status`, ordered `categories`, a `checks` array, and a `providers` array. A check includes its registered `name`, its `categories` from tags, `state`, `duration` in milliseconds, `description`, `exception` (type, message, stack trace and inner exception), and `data` values converted to strings. Provider entries include their name, category, configuration, connection and authentication states, and configuration-key names with presence flags. Check diagnostics can contain sensitive information, so grant dashboard access only to trusted users. Configuration values are omitted from the provider inventory. Responses set `Cache-Control: no-store`.
 
 The dashboard is distinct from a load balancer probe. If you need a probe endpoint, map it separately with `MapHealthChecks(...)` and configure its access independently.
 

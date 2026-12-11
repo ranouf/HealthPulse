@@ -8,8 +8,6 @@ This screenshot comes from the [runnable sample](samples/HealthPulse.Demo/Progra
 
 ![Main SQL status change details with exception and Copy button](docs/images/healthpulse-status-change-sql-final.jpg)
 
-![Main SQL diagnostics in the right-side overlay, including the SqlException](docs/images/healthpulse-sql-diagnostics.jpg)
-
 The status-change screenshot shows a real **Main SQL** transition from Healthy to Failed. The right-side overlay shows the previous state, time, and response duration, followed by the exception. **Copy** copies the exception type, message, stack trace, and inner exceptions. To inspect a check that is already failing without a recorded transition, select the check and use **View diagnostics**. The [usage guide](docs/USAGE.md#browser-behavior) also shows the graph tooltip.
 
 The dashboard includes English text and a language dropdown. You can add languages or override English strings with JSON files. Check names and categories use their registered text unless you provide translations for them.

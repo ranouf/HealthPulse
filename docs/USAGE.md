@@ -221,15 +221,15 @@ Paths may be absolute or relative to the host application's content root. Includ
 - Search filters checks and providers by name.
 - The browser stores the **30 latest samples** per item and status changes for **seven days** in local storage. History is local to that browser and is not synchronized across devices.
 
-The next screenshot is from the same measurements as the dashboard image above. The failed `Shared API` change is selected, so the right-side overlay shows its previous Healthy state, the time of the failure, and its measured duration:
+The next screenshot shows a real **Main SQL** change from Healthy to Failed. The right-side overlay displays the exception immediately below the Failed state, followed by the previous state, observation time, and response duration:
 
-![Selected status change with previous state, time, and duration](images/healthpulse-status-change-details.jpg)
+![Main SQL status change details showing its exception above the previous status](images/healthpulse-status-change-sql.jpg)
 
 Select **Main SQL** and **View diagnostics** to inspect its current exception in the right-side overlay:
 
 ![Main SQL diagnostics in the right-side overlay, including the SqlException](images/healthpulse-sql-diagnostics.jpg)
 
-The graph tooltip uses the same failed sample. It appears near the point, flips away from the chart edges, and does not intercept pointer movement:
+The graph tooltip below shows a failed HTTP check sample. It appears near the point, flips away from the chart edges, and does not intercept pointer movement:
 
 ![Graph tooltip beside the failed measurement](images/healthpulse-chart-tooltip.jpg)
 

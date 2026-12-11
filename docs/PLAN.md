@@ -39,11 +39,11 @@ Le workflow `PR validation` reprend les étapes .NET de `SK-DotNet-Packages` et 
 
 ## Publication
 
-Un second workflow construit le `.nupkg` et le `.snupkg` à partir d’un tag `vX.Y.Z`, vérifie que la version du projet correspond au tag et publie les mêmes fichiers sur NuGet.org et GitHub Packages. La publication exige `NUGET_API_KEY` comme secret du dépôt. GitHub Packages utilise `GITHUB_TOKEN` avec la permission `packages: write`. Un déclenchement manuel peut reprendre un tag existant. Aucun push de publication ne s’exécute depuis une pull request.
+Un second workflow construit le `.nupkg` et le `.snupkg` à partir d’un tag `vX.Y.Z`, vérifie que la version du projet correspond au tag et publie sur NuGet.org et GitHub Packages. Pour NuGet.org, la politique Trusted Publishing autorise uniquement `ranouf/HealthPulse`, le workflow `publish-nuget.yml` et `HealthPulse.AspNetCore`. Le workflow demande un jeton OIDC (`id-token: write`), puis `NuGet/login@v1` obtient une clé temporaire; aucun secret `NUGET_API_KEY` permanent n’est conservé dans GitHub. GitHub Packages utilise `GITHUB_TOKEN` avec la permission `packages: write`. Un déclenchement manuel peut reprendre un tag existant. Aucun push de publication ne s’exécute depuis une pull request.
 
 ## Critères de vérification
 
 1. Une application d’exemple affiche le tableau de bord, le JSON et les états `Healthy`, `Degraded` et `Unhealthy` sans dépendre d’Emprez, dans les trois langues demandées.
 2. Les deux routes refusent un utilisateur non autorisé; les valeurs de configuration et les données d’exception ne figurent ni dans le HTML ni dans le JSON.
 3. Le projet compile en Release, les tests passent et `dotnet pack` produit un package installable.
-4. La validation PR fonctionne sans secret de publication. La publication ne démarre que pour un tag de version et échoue clairement si la clé NuGet.org manque.
+4. La validation PR fonctionne sans secret de publication. La publication ne démarre que pour un tag de version; la politique Trusted Publishing NuGet.org doit correspondre au dépôt et au workflow.

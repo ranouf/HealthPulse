@@ -186,9 +186,8 @@ builder.Services.AddHealthPulseUI(ui =>
     options.AddTranslationsFromFile("en", "healthpulse.en.json");
     options.AddTranslationsFromFile("fr", "healthpulse.fr.json");
     options.AddTranslationsFromFile("fr-CA", "healthpulse.fr-ca.json");
-    options.AddCssFile("healthpulse.custom.css");
-    // options.UseCssFile("healthpulse.css");
-    // options.UseHtmlFile("healthpulse.html");
+    options.UseCssFile("healthpulse.css");
+    options.UseHtmlFile("healthpulse.html");
 });
 ```
 
@@ -210,7 +209,7 @@ English is always available. With `DetectBrowserLanguage = false` (the default),
 
 Paths may be absolute or relative to the host application's content root. Include the JSON, HTML, and CSS files in the application's published output. Files are read once when the UI assets are first requested; restart the app after changing them. Missing files and invalid JSON cause an error rather than silently ignoring translations.
 
-`AddCssFile` appends CSS after the package stylesheet for targeted visual changes. `UseCssFile` replaces the entire stylesheet. `UseHtmlFile` replaces the entire HTML page; start by copying the [built-in template](../src/HealthPulse/Assets/healthpulse.html). Keep `{{TITLE}}`, `{{DEFAULT_TITLE}}`, relative `app.css`, `i18n.js`, and `app.js` references, and these DOM identifiers: `summary`, `monitor-list`, `monitor-detail`, `last-check`, `initial-loading`, `dashboard-content`, `refresh-seconds`, `change-refresh`, and `monitor-search`. The `<main>` element must keep `data-status-url="status"` and `data-default-title="{{DEFAULT_TITLE}}"`. The package still applies authorization and its Content Security Policy to custom files, so put JavaScript and CSS in separate same-origin files.
+`UseCssFile` replaces the entire stylesheet. `UseHtmlFile` replaces the entire HTML page; start by copying the [built-in template](../src/HealthPulse/Assets/healthpulse.html). Keep `{{TITLE}}`, `{{DEFAULT_TITLE}}`, relative `app.css`, `i18n.js`, and `app.js` references, and these DOM identifiers: `summary`, `monitor-list`, `monitor-detail`, `last-check`, `initial-loading`, `dashboard-content`, `refresh-seconds`, `change-refresh`, and `monitor-search`. The `<main>` element must keep `data-status-url="status"` and `data-default-title="{{DEFAULT_TITLE}}"`. The package still applies authorization and its Content Security Policy to custom files, so put JavaScript and CSS in separate same-origin files.
 
 ## Browser behavior
 

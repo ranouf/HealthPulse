@@ -70,7 +70,7 @@ public static class HealthPulseEndpointExtensions
             Results.Content($"window.HealthPulseTranslationConfig = {assets.TranslationConfigurationJson};\n{TranslationScript.Value}",
                 "application/javascript; charset=utf-8"));
         group.MapGet("/app.css", (HealthPulseUiAssets assets) =>
-            Results.Content($"{assets.CssReplacement ?? DashboardStyle.Value}\n{assets.AdditionalCss}",
+            Results.Content(assets.CssReplacement ?? DashboardStyle.Value,
                 "text/css; charset=utf-8"));
         group.MapGet("/status", async (HealthCheckService checks, IOptions<HealthPulseOptions> options,
             IConfiguration configuration, CancellationToken cancellationToken) =>

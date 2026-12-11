@@ -4,11 +4,11 @@ HealthPulse adds a protected health dashboard to an ASP.NET Core application. It
 
 ![HealthPulse dashboard showing real SQL Server, Cosmos DB, Azure Blob Storage, and HTTP checks](https://raw.githubusercontent.com/ranouf/HealthPulse/main/docs/images/healthpulse-real-checks.jpg)
 
-This screenshot comes from the [runnable sample](samples/HealthPulse.Demo/Program.cs). It uses real health check packages for SQL Server, Cosmos DB, Blob Storage, and HTTP services. Missing mail and payment settings report **Degraded**. All statuses come from executed checks.
+This screenshot comes from the [runnable sample](https://github.com/ranouf/HealthPulse/blob/main/samples/HealthPulse.Demo/Program.cs). It uses real health check packages for SQL Server, Cosmos DB, Blob Storage, and HTTP services. Missing mail and payment settings report **Degraded**. All statuses come from executed checks.
 
-![Main SQL status change details with exception and Copy button](docs/images/healthpulse-status-change-sql-final.jpg)
+![Main SQL status change details with exception and Copy button](https://raw.githubusercontent.com/ranouf/HealthPulse/main/docs/images/healthpulse-status-change-sql-final.jpg)
 
-The status-change screenshot shows a real **Main SQL** transition from Healthy to Failed. The right-side overlay shows the previous state, time, and response duration, followed by the exception. **Copy** copies the exception type, message, stack trace, and inner exceptions. To inspect a check that is already failing without a recorded transition, select the check and use **View diagnostics**. The [usage guide](docs/USAGE.md#browser-behavior) also shows the graph tooltip.
+The status-change screenshot shows a real **Main SQL** transition from Healthy to Failed. The right-side overlay shows the previous state, time, and response duration, followed by the exception. **Copy** copies the exception type, message, stack trace, and inner exceptions. To inspect a check that is already failing without a recorded transition, select the check and use **View diagnostics**. The [usage guide](https://github.com/ranouf/HealthPulse/blob/main/docs/USAGE.md#browser-behavior) also shows the graph tooltip.
 
 The dashboard includes English text and a language dropdown. You can add languages or override English strings with JSON files. Check names and categories use their registered text unless you provide translations for them.
 
@@ -16,14 +16,12 @@ The response-time graph appears after at least two measurements. Its points show
 
 ## Install
 
-HealthPulse targets **.NET 10**. Once the package is published on NuGet.org:
+HealthPulse targets **.NET 10**. Install it from NuGet.org:
 
 ```bash
 dotnet add package HealthPulse.AspNetCore
 dotnet add package AspNetCore.HealthChecks.SqlServer
 ```
-
-Until the first release is published, add a project reference to `src/HealthPulse/HealthPulse.csproj` from a checkout of this repository.
 
 ## Add the dashboard
 
@@ -88,7 +86,7 @@ builder.Services.AddHealthPulseUI(ui =>
 });
 ```
 
-The Cosmos SDK also requires an explicit `Newtonsoft.Json` reference. The [full sample](samples/HealthPulse.Demo/Program.cs) shows the required client registrations. **Main SQL** overrides the SQL package name; **azure_cosmosdb** uses the Cosmos package default. `AddCategory` replaces tags on its checks. **Shared API** keeps its two standard tags and appears in Database and Storage, but counts once. A divider separates **uri-group** and **Application**, which have no category heading, from the grouped checks. See the [usage guide](docs/USAGE.md) for the setup and the [health check package guide](docs/HEALTH_CHECK_PACKAGES.md) for more integrations.
+The Cosmos SDK also requires an explicit `Newtonsoft.Json` reference. The [full sample](https://github.com/ranouf/HealthPulse/blob/main/samples/HealthPulse.Demo/Program.cs) shows the required client registrations. **Main SQL** overrides the SQL package name; **azure_cosmosdb** uses the Cosmos package default. `AddCategory` replaces tags on its checks. **Shared API** keeps its two standard tags and appears in Database and Storage, but counts once. A divider separates **uri-group** and **Application**, which have no category heading, from the grouped checks. See the [usage guide](https://github.com/ranouf/HealthPulse/blob/main/docs/USAGE.md) for the setup and the [health check package guide](https://github.com/ranouf/HealthPulse/blob/main/docs/HEALTH_CHECK_PACKAGES.md) for more integrations.
 
 ## Translate or customize the dashboard
 
@@ -111,7 +109,7 @@ builder.Services.AddHealthPulseUI(ui =>
 });
 ```
 
-For example, `healthpulse.fr.json` can contain `{"title":"État des contrôles","categories.Database":"Bases de données","checks.Main SQL":"SQL principal"}`. Each file is a flat JSON object of string keys and values. Later files for the same language overwrite earlier keys. Missing `fr-CA` keys fall back to `fr`, then English; English files override the built-in text. Files are read relative to the application's content root. See [translations and UI files](docs/USAGE.md#translations-and-ui-files) for the full behavior and the [built-in HTML template](src/HealthPulse/Assets/healthpulse.html) to copy before changing the page layout.
+For example, `healthpulse.fr.json` can contain `{"title":"État des contrôles","categories.Database":"Bases de données","checks.Main SQL":"SQL principal"}`. Each file is a flat JSON object of string keys and values. Later files for the same language overwrite earlier keys. Missing `fr-CA` keys fall back to `fr`, then English; English files override the built-in text. Files are read relative to the application's content root. See [translations and UI files](https://github.com/ranouf/HealthPulse/blob/main/docs/USAGE.md#translations-and-ui-files) for the full behavior and the [built-in HTML template](https://github.com/ranouf/HealthPulse/blob/main/src/HealthPulse/Assets/healthpulse.html) to copy before changing the page layout.
 
 ## Learn more
 

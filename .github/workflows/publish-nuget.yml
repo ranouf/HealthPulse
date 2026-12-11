@@ -12,6 +12,7 @@ on:
 
 permissions:
   contents: read
+  id-token: write
   packages: write
 
 jobs:
@@ -68,14 +69,15 @@ jobs:
           path: artifacts/*.*nupkg
           if-no-files-found: error
 
-      - name: Verify NuGet.org key
-        env:
-          NUGET_API_KEY: ${{ secrets.NUGET_API_KEY }}
-        run: test -n "$NUGET_API_KEY" || { echo "Repository secret NUGET_API_KEY is required"; exit 1; }
+      - name: Request short-lived NuGet.org key
+        uses: NuGet/login@v1
+        id: nuget_login
+        with:
+          user: ranouf
 
       - name: Publish to NuGet.org
         env:
-          NUGET_API_KEY: ${{ secrets.NUGET_API_KEY }}
+          NUGET_API_KEY: ${{ steps.nuget_login.outputs.NUGET_API_KEY }}
         run: dotnet nuget push 'artifacts/*.nupkg' --source https://api.nuget.org/v3/index.json --api-key "$NUGET_API_KEY" --skip-duplicate
 
       - name: Configure GitHub Packages

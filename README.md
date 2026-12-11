@@ -53,4 +53,4 @@ node --test tests/i18n.test.mjs
 dotnet pack src/HealthPulse/HealthPulse.csproj --configuration Release --no-build --no-restore --output artifacts
 ```
 
-Le workflow de validation exécute ces étapes sur chaque PR. Pour publier, ajouter le secret `NUGET_API_KEY` dans GitHub, puis pousser un tag correspondant à la version de `src/HealthPulse/HealthPulse.csproj`, par exemple `v0.1.0`. Le workflow publie le package et les symboles sur NuGet.org et GitHub Packages (`ranouf`). Voir [le plan détaillé](docs/PLAN.md).
+Le workflow de validation exécute ces étapes sur chaque PR. Pour publier, configurer sur NuGet.org une politique Trusted Publishing pour le propriétaire `ranouf`, le dépôt `HealthPulse`, le workflow `publish-nuget.yml` et le package `HealthPulse.AspNetCore`, puis pousser un tag correspondant à la version de `src/HealthPulse/HealthPulse.csproj`, par exemple `v0.1.0`. GitHub Actions obtient une clé NuGet.org temporaire avec OIDC; aucun secret NuGet permanent n’est nécessaire. Le workflow publie le package et les symboles sur NuGet.org et GitHub Packages (`ranouf`). Voir [le plan détaillé](docs/PLAN.md).

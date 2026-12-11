@@ -154,8 +154,13 @@
     }
     appendGroup('provider', t('externalServices'),
       monitors.filter(monitor => monitor.kind === 'provider' && matches(monitor)));
-    checks.filter(monitor => !monitor.categories.length && matches(monitor))
-      .forEach(monitor => appendItem(monitorList, monitor));
+    const ungrouped = checks.filter(monitor => !monitor.categories.length && matches(monitor));
+    if (ungrouped.length) {
+      const list = element('div', monitorList.childElementCount
+        ? 'uncategorized-checks with-separator' : 'uncategorized-checks');
+      ungrouped.forEach(monitor => appendItem(list, monitor));
+      monitorList.appendChild(list);
+    }
   }
 
   function metric(label, value) {

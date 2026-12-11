@@ -95,7 +95,8 @@
     if (previous && previous.state !== monitor.state) {
       history.unshift({ at: now, key: monitor.key, name: monitor.rawName,
         previousState: previous.state, state: monitor.state, duration: monitor.duration,
-        description: monitor.description,
+        description: monitor.description, exception: monitor.exception || null,
+        data: monitor.data || {},
         descriptionKey: monitor.descriptionKey });
     }
     previousSamples.push({ at: now, state: monitor.state, duration: monitor.duration,
@@ -334,7 +335,21 @@
           Number.isFinite(event.duration) ? `${event.duration} ms` : t('notMeasured')));
       }
       content.appendChild(element('p', 'event-detail-description',
-        event.descriptionKey ? t(event.descriptionKey) : event.description || ''));
+        event.description || (event.descriptionKey ? t(event.descriptionKey) : '')));
+      if (event.exception || Object.keys(event.data || {}).length) {
+        const diagnostics = element('section', 'settings-panel');
+        diagnostics.appendChild(element('h3', '', t('diagnostics')));
+        let error = event.exception;
+        while (error) {
+          diagnostics.appendChild(element('p', 'setting', `${error.type}: ${error.message}`));
+          if (error.stackTrace) diagnostics.appendChild(element('pre', 'diagnostic-stack', error.stackTrace));
+          error = error.innerException;
+        }
+        for (const [key, value] of Object.entries(event.data || {})) {
+          diagnostics.appendChild(element('p', 'setting', `${key}: ${value ?? ''}`));
+        }
+        content.appendChild(diagnostics);
+      }
       historyDialog.replaceChildren(header, content);
       historyDialog.showModal();
       close.focus();
@@ -351,7 +366,7 @@
       button.setAttribute('aria-pressed', String(selected));
       const top = element('div', 'event-top');
       top.append(statusBadge(event.state), element('time', '', new Date(event.at).toLocaleString(locale)));
-      button.append(top, element('p', '', event.descriptionKey ? t(event.descriptionKey) : event.description));
+      button.append(top, element('p', '', event.description || (event.descriptionKey ? t(event.descriptionKey) : '')));
       button.addEventListener('click', () => showEvent(event, button));
       item.appendChild(button);
       list.appendChild(item);

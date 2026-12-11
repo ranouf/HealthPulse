@@ -217,11 +217,11 @@ Paths may be absolute or relative to the host application's content root. Includ
 - It refreshes every **30 seconds** by default. The user can choose **5–300 seconds**.
 - The first status request displays a loading panel until the checks finish. If the request fails, the panel shows a retry message.
 - Selecting a check displays its recent samples. A response-time graph appears after at least two measurements with a duration have been collected in that browser. Each graph point uses the sample's status color. Hover or focus a graph region to see its status, time, and duration; the tooltip stays near the pointer or point and changes sides near the edges without intercepting pointer movement.
-- Status changes are recorded only when a check moves from one observed state to another. The sidebar bars, response-time graph, and status-change list all use those same browser-local measurements. Select a status-change row to open its details on the right, including the previous state, observed time, and response duration.
+- Status changes are recorded only when a check moves from one observed state to another. The sidebar bars, response-time graph, and status-change list all use those same browser-local measurements. Select a status-change row to open a native `<dialog>` as a modal overlay at the right edge with the previous state, observed time, and response duration. Close it with the Close button, Escape, or the backdrop; keyboard focus returns to the selected row.
 - Search filters checks and providers by name.
 - The browser stores the **30 latest samples** per item and status changes for **seven days** in local storage. History is local to that browser and is not synchronized across devices.
 
-The next screenshot is from the same measurements as the dashboard image above. The failed `Shared API` change is selected, so the panel shows its previous Healthy state, the time of the failure, and its measured duration:
+The next screenshot is from the same measurements as the dashboard image above. The failed `Shared API` change is selected, so the right-side overlay shows its previous Healthy state, the time of the failure, and its measured duration:
 
 ![Selected status change with previous state, time, and duration](images/healthpulse-status-change-details.jpg)
 

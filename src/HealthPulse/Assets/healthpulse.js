@@ -22,6 +22,32 @@
   let categoryOrder = [];
   let selectedKey = null;
   let selectedHistoryAt = null;
+  let historyTrigger = null;
+  const historyDialog = document.createElement('dialog');
+  historyDialog.id = 'status-change-dialog';
+  historyDialog.className = 'status-change-dialog';
+  historyDialog.setAttribute('aria-labelledby', 'status-change-dialog-title');
+  document.body.appendChild(historyDialog);
+  historyDialog.addEventListener('close', () => {
+    const activeHistoryAt = selectedHistoryAt;
+    selectedHistoryAt = null;
+    document.querySelectorAll('.history-event-button.selected').forEach(button => {
+      button.classList.remove('selected');
+      button.setAttribute('aria-pressed', 'false');
+    });
+    const currentTrigger = Array.from(document.querySelectorAll('.history-event-button'))
+      .find(button => button.dataset.historyAt === String(activeHistoryAt));
+    if (historyTrigger?.isConnected) historyTrigger.focus();
+    else if (currentTrigger) currentTrigger.focus();
+    else document.querySelector('.monitor-item.selected')?.focus();
+    historyTrigger = null;
+  });
+  historyDialog.addEventListener('click', event => {
+    if (event.target !== historyDialog) return;
+    const bounds = historyDialog.getBoundingClientRect();
+    if (event.clientX < bounds.left || event.clientX > bounds.right ||
+        event.clientY < bounds.top || event.clientY > bounds.bottom) historyDialog.close();
+  });
   const expandedGroups = new Map();
   let refreshSeconds = 30;
   let refreshTimer;
@@ -280,53 +306,58 @@
       section.appendChild(element('p', 'empty-message', t('noStateChange')));
       return section;
     }
-    const layout = element('div', 'history-layout');
     const scroll = element('div', 'history-scroll');
     const list = element('ol', 'event-list');
-    const panel = element('aside', 'event-detail-panel');
-    panel.setAttribute('aria-label', t('eventDetails'));
-    panel.hidden = true;
-    const buttons = [];
-    const showEvent = event => {
+    const showEvent = (event, trigger) => {
       selectedHistoryAt = event.at;
-      layout.classList.add('has-selection');
-      panel.hidden = false;
-      buttons.forEach(({ button, at }) => {
-        const selected = at === event.at;
+      historyTrigger = trigger;
+      list.querySelectorAll('.history-event-button').forEach(button => {
+        const selected = button === trigger;
         button.classList.toggle('selected', selected);
         button.setAttribute('aria-pressed', String(selected));
       });
-      panel.replaceChildren(
-        element('h4', '', t('eventDetails')),
+      const header = element('div', 'status-dialog-header');
+      const title = element('h3', '', t('eventDetails'));
+      title.id = 'status-change-dialog-title';
+      const close = element('button', 'status-dialog-close', t('close'));
+      close.type = 'button';
+      close.addEventListener('click', () => historyDialog.close());
+      header.append(title, close);
+      const content = element('div', 'status-dialog-content');
+      content.append(
         element('p', 'event-detail-name', monitor.name),
         statusBadge(event.state),
         metric(t('previousStatus'), labels[event.previousState] || t('unknownStatus')),
         metric(t('observedAt'), new Date(event.at).toLocaleString(locale)));
       if (monitor.kind === 'check') {
-        panel.appendChild(metric(t('responseTime'),
+        content.appendChild(metric(t('responseTime'),
           Number.isFinite(event.duration) ? `${event.duration} ms` : t('notMeasured')));
       }
-      panel.appendChild(element('p', 'event-detail-description',
+      content.appendChild(element('p', 'event-detail-description',
         event.descriptionKey ? t(event.descriptionKey) : event.description || ''));
+      historyDialog.replaceChildren(header, content);
+      historyDialog.showModal();
+      close.focus();
     };
     for (const event of events) {
       const item = element('li', 'event');
       const button = element('button', 'history-event-button');
       button.type = 'button';
-      button.setAttribute('aria-pressed', 'false');
+      button.dataset.historyAt = String(event.at);
+      button.setAttribute('aria-haspopup', 'dialog');
+      button.setAttribute('aria-controls', 'status-change-dialog');
+      const selected = historyDialog.open && event.at === selectedHistoryAt;
+      button.classList.toggle('selected', selected);
+      button.setAttribute('aria-pressed', String(selected));
       const top = element('div', 'event-top');
       top.append(statusBadge(event.state), element('time', '', new Date(event.at).toLocaleString(locale)));
       button.append(top, element('p', '', event.descriptionKey ? t(event.descriptionKey) : event.description));
-      button.addEventListener('click', () => showEvent(event));
+      button.addEventListener('click', () => showEvent(event, button));
       item.appendChild(button);
-      buttons.push({ button, at: event.at });
       list.appendChild(item);
     }
     scroll.appendChild(list);
-    layout.append(scroll, panel);
-    section.appendChild(layout);
-    const selected = events.find(event => event.at === selectedHistoryAt);
-    if (selected) showEvent(selected);
+    section.appendChild(scroll);
     return section;
   }
 

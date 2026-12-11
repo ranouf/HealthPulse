@@ -18,7 +18,7 @@
       healthyCount: '{healthy}/{total} healthy', responseTimeChart:
         'Response time for the last {count} checks, in milliseconds',
       stateChanges: 'Status changes · 7 days', noStateChange: 'No status changes recorded.',
-      eventDetails: 'Status change details', previousStatus: 'Previous status', diagnostics: 'Diagnostics',
+      eventDetails: 'Status change details', previousStatus: 'Previous status', diagnostics: 'Diagnostics', viewDiagnostics: 'View diagnostics',
       observedAt: 'Observed at', close: 'Close',
       selectCheck: 'Select a check.', externalService: 'External service',
       unverifiedFeminine: 'Not verified',

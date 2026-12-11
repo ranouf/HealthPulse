@@ -1,5 +1,7 @@
 {
   "title": "État des contrôles de santé",
+  "language": "Langue",
+  "browserDefault": "Langue du navigateur",
   "controls": "Contrôles",
   "search": "Rechercher",
   "searchPlaceholder": "Nom du contrôle",

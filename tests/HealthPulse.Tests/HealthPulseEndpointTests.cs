@@ -66,6 +66,8 @@ public sealed class HealthPulseEndpointTests
         var html = await client.GetStringAsync("/health-ui/");
         Assert.Contains("Health check status", WebUtility.HtmlDecode(html));
         Assert.Contains("monitor-search", html);
+        Assert.Contains("id=\"language-select\"", html);
+        Assert.Contains("id=\"initial-loading\"", html);
         Assert.Contains("i18n.js", html);
         Assert.Contains("JSON inventory", html);
         Assert.Matches("(?s)<div class=\"header-title\">\\s*<h1[^>]*>.*?</h1>\\s*<a href=\"status\"", html);

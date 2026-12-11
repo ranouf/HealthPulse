@@ -6,7 +6,9 @@ HealthPulse adds a protected health dashboard to an ASP.NET Core application. It
 
 This screenshot comes from the [runnable sample](samples/HealthPulse.Demo/Program.cs). It uses real health check packages. SQL Server, Cosmos DB, and Blob Storage report **Unhealthy** because their local demo endpoints are unavailable; the local HTTP endpoint reports **Healthy**. Missing mail and payment settings report **Degraded**. All statuses come from executed checks.
 
-The dashboard includes English text. You can add languages or override English strings with JSON files. Check names and categories use their registered text unless you provide translations for them.
+The dashboard includes English text and a language dropdown. You can add languages or override English strings with JSON files. Check names and categories use their registered text unless you provide translations for them.
+
+The response-time graph in the screenshot appears after at least two measurements. A loading panel is shown while the first health check request runs.
 
 ## Install
 

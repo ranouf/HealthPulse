@@ -37,17 +37,19 @@ body{margin:0;font:16px system-ui,sans-serif}header{display:flex;flex-wrap:wrap;
 .history-event-button{display:block;width:100%;padding:12px;text-align:left;border:1px solid transparent;border-radius:8px;background:#fff;color:var(--text)}
 .history-event-button:hover,.history-event-button.selected{border-color:#c5ddd0;background:#f2faf5}
 .history-event-button p{margin:8px 0 0;color:#51636f}
-.status-change-dialog{position:fixed;inset:0 0 0 auto;box-sizing:border-box;width:min(420px,100vw);max-width:none;height:100dvh;max-height:100dvh;margin:0;padding:0;overflow:auto;border:0;border-left:1px solid var(--border);border-radius:14px 0 0 14px;background:var(--surface);color:var(--text);box-shadow:-12px 0 36px #14222d33}
+body:has(.status-change-dialog[open]){overflow:hidden}
+.status-change-dialog{position:fixed;inset:0 0 0 auto;box-sizing:border-box;width:min(420px,100vw);max-width:none;height:100dvh;max-height:100dvh;margin:0;padding:0;overflow-x:hidden;overflow-y:auto;overscroll-behavior:contain;border:0;border-left:1px solid var(--border);border-radius:14px 0 0 14px;background:var(--surface);color:var(--text);box-shadow:-12px 0 36px #14222d33}
 .status-change-dialog::backdrop{background:#14222d66}
 .status-dialog-header{position:sticky;top:0;z-index:1;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:20px 24px;border-bottom:1px solid var(--border);background:var(--surface)}
 .status-dialog-header h3{margin:0;font-size:20px}
 .status-dialog-close{padding:8px 12px;border:1px solid var(--border);border-radius:8px;background:var(--surface);color:var(--text)}
-.status-dialog-content{padding:24px}
+.status-dialog-content{min-width:0;padding:24px;overflow-wrap:anywhere}
 .event-detail-name{margin:0 0 12px;color:var(--muted)}
 .status-dialog-content .metric{margin-top:12px}
 .diagnostic-stack{overflow-wrap:anywhere;white-space:pre-wrap;font-size:12px}
 .diagnostic-stack-details{margin-top:12px}.diagnostic-stack-details summary{cursor:pointer;color:#235a93}
 .event-exception{margin:16px 0;padding:14px;border:1px solid #efd6d2;border-radius:10px;background:#fff7f6;overflow-wrap:anywhere}.event-exception strong{display:block;margin-bottom:6px}.event-exception p{margin:0}
+.event-exception-heading{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px}.event-exception-heading strong{margin:0}.exception-copy{flex:none;padding:5px 9px;border:1px solid #d9b7b2;border-radius:7px;background:#fff;color:#8a3028;font-size:12px}
 .event-detail-description{margin:12px 0 0;color:#51636f}
 .chart-point.healthy{fill:#39ad74}.chart-point.degraded{fill:#e4b44f}.chart-point.unhealthy{fill:#dc6258}
 .chart-tooltip{transform:none}

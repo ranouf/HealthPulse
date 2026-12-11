@@ -217,13 +217,13 @@ Paths may be absolute or relative to the host application's content root. Includ
 - It refreshes every **30 seconds** by default. The user can choose **5–300 seconds**.
 - The first status request displays a loading panel until the checks finish. If the request fails, the panel shows a retry message.
 - Selecting a check displays its recent samples. A response-time graph appears after at least two measurements with a duration have been collected in that browser. Each graph point uses the sample's status color. Hover or focus a graph region to see its status, time, and duration; the tooltip stays near the pointer or point and changes sides near the edges without intercepting pointer movement.
-- Status changes are recorded only when a check moves from one observed state to another. The sidebar bars, response-time graph, and status-change list all use those same browser-local measurements. Select a status-change row to open a native `<dialog>` as a modal overlay at the right edge with the previous state, observed time, response duration, and any diagnostics recorded with that change. A check that starts in a failed state has no status-change event yet. Select that check and use **View diagnostics** to open its current exception, description, and data in the same right-side panel. Close either panel with the Close button, Escape, or the backdrop.
+- Status changes are recorded only when a check moves from one observed state to another. The sidebar bars, response-time graph, and status-change list all use those same browser-local measurements. Select a status-change row to open a native `<dialog>` as a modal overlay at the right edge with the previous state, observed time, response duration, and any diagnostics recorded with that change. The **Copy** button on an exception copies its type, message, stack trace, and inner exceptions. The open overlay has one vertical scroll region; the page behind it does not scroll. A check that starts in a failed state has no status-change event yet. Select that check and use **View diagnostics** to open its current exception, description, and data in the same right-side panel. Close either panel with the Close button, Escape, or the backdrop.
 - Search filters checks and providers by name.
 - The browser stores the **30 latest samples** per item and status changes for **seven days** in local storage. History is local to that browser and is not synchronized across devices.
 
-The next screenshot shows a real **Main SQL** change from Healthy to Failed. The right-side overlay displays the exception immediately below the Failed state, followed by the previous state, observation time, and response duration:
+The next screenshot shows a real **Main SQL** change from Healthy to Failed. The right-side overlay displays the previous state, observation time, and response duration, then the exception at the end:
 
-![Main SQL status change details showing its exception above the previous status](images/healthpulse-status-change-sql.jpg)
+![Main SQL status change details with exception and Copy button](images/healthpulse-status-change-sql-final.jpg)
 
 Select **Main SQL** and **View diagnostics** to inspect its current exception in the right-side overlay:
 

@@ -49,3 +49,40 @@ builder.Services.AddHealthPulseUI(options => options
 Add the authentication and `app.MapHealthPulseUI()` setup from the [usage guide](USAGE.md). Supply the connection string through a secure configuration provider. The check itself determines whether the connection succeeds; the mere presence of `ConnectionStrings:Database` does not prove connectivity.
 
 You can use another package or your own `IHealthCheck` implementation in exactly the same way. The check name you register is the name HealthPulse uses to link it to a provider.
+
+## Examples: PostgreSQL, Redis, and HTTP
+
+Install the packages for the dependencies your application uses:
+
+```bash
+dotnet add package AspNetCore.HealthChecks.NpgSql
+dotnet add package AspNetCore.HealthChecks.Redis
+dotnet add package AspNetCore.HealthChecks.Uris
+```
+
+Register each check with a stable name, then use that same name in its optional HealthPulse provider. These lines belong in your `Program.cs` before `builder.Build()`:
+
+```csharp
+builder.Services.AddHealthChecks()
+    .AddNpgSql(
+        connectionString: builder.Configuration.GetConnectionString("Postgres")!,
+        name: "postgres")
+    .AddRedis(
+        redisConnectionString: builder.Configuration.GetConnectionString("Redis")!,
+        name: "redis")
+    .AddUrlGroup(
+        uri: new Uri(builder.Configuration["Dependencies:UpstreamApiUrl"]!),
+        name: "upstream-api");
+
+builder.Services.AddHealthPulseUI(options => options
+    .AddProvider("PostgreSQL", "infrastructure", "postgres",
+        configurationKeys: ["ConnectionStrings:Postgres"])
+    .AddProvider("Redis", "infrastructure", "redis",
+        configurationKeys: ["ConnectionStrings:Redis"])
+    .AddProvider("Upstream API", "integration", "upstream-api",
+        configurationKeys: ["Dependencies:UpstreamApiUrl"]));
+```
+
+Supply the connection strings and URL through your application's configuration provider. `AddHealthChecks()` runs the package checks; `AddHealthPulseUI()` displays their results. If you do not need the external provider inventory, omit the `AddProvider` calls: registered checks still appear in the **Checks** section.
+
+For MongoDB, MySQL, RabbitMQ, Azure Service Bus, and host resources, use the corresponding package links in the table above for their current registration options. Each can be displayed as a check without an `AddProvider` entry.

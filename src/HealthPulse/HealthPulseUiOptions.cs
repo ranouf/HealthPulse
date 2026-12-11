@@ -9,13 +9,11 @@ namespace HealthPulse;
 public sealed class HealthPulseUiOptions
 {
     private readonly List<(string Language, string Path)> _files = [];
-    private readonly List<string> _additionalCssFiles = [];
 
     /// <summary>Uses the browser's preferred supported language when enabled; otherwise uses English.</summary>
     public bool DetectBrowserLanguage { get; set; }
 
     internal IReadOnlyList<(string Language, string Path)> Files => _files;
-    internal IReadOnlyList<string> AdditionalCssFiles => _additionalCssFiles;
 
     /// <summary>Optional HTML template file replacing the built-in page.</summary>
     public string? HtmlFile { get; private set; }
@@ -52,13 +50,6 @@ public sealed class HealthPulseUiOptions
         return this;
     }
 
-    /// <summary>Appends a CSS file after the built-in or replacement stylesheet.</summary>
-    public HealthPulseUiOptions AddCssFile(string path)
-    {
-        ArgumentException.ThrowIfNullOrWhiteSpace(path);
-        _additionalCssFiles.Add(path);
-        return this;
-    }
 }
 
 internal sealed class HealthPulseUiAssets
@@ -66,7 +57,6 @@ internal sealed class HealthPulseUiAssets
     public string TranslationConfigurationJson { get; }
     public string? HtmlTemplate { get; }
     public string? CssReplacement { get; }
-    public string AdditionalCss { get; }
 
     public HealthPulseUiAssets(
         IOptions<HealthPulseUiOptions> options,
@@ -110,8 +100,6 @@ internal sealed class HealthPulseUiAssets
             ? File.ReadAllText(ResolvePath(environment, htmlPath)) : null;
         CssReplacement = options.Value.CssFile is { } cssPath
             ? File.ReadAllText(ResolvePath(environment, cssPath)) : null;
-        AdditionalCss = string.Join("\n", options.Value.AdditionalCssFiles
-            .Select(path => File.ReadAllText(ResolvePath(environment, path))));
     }
 
     private static string ResolvePath(IHostEnvironment environment, string path) =>

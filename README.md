@@ -100,9 +100,8 @@ builder.Services.AddHealthPulseUI(ui =>
     options.AddTranslationsFromFile("fr", "healthpulse.fr.json");
     options.AddTranslationsFromFile("fr-CA", "healthpulse.fr-ca.json");
 
-    options.AddCssFile("healthpulse.custom.css"); // Appends CSS after the built-in stylesheet.
-    // options.UseCssFile("healthpulse.css"); // Replaces the built-in stylesheet.
-    // options.UseHtmlFile("healthpulse.html"); // Replaces the built-in page.
+    options.UseCssFile("healthpulse.css"); // Replaces the built-in stylesheet.
+    options.UseHtmlFile("healthpulse.html"); // Replaces the built-in page.
 });
 ```
 

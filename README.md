@@ -10,7 +10,7 @@ This screenshot comes from the [runnable sample](https://github.com/ranouf/Healt
 
 The status-change screenshot shows a real **Main SQL** transition from Healthy to Failed. The right-side overlay shows the previous state, time, and response duration, followed by the exception. **Copy** copies the exception type, message, stack trace, and inner exceptions. To inspect a check that is already failing without a recorded transition, select the check and use **View diagnostics**. The [usage guide](https://github.com/ranouf/HealthPulse/blob/main/docs/USAGE.md#browser-behavior) also shows the graph tooltip.
 
-The dashboard includes English text and a language dropdown. You can add languages or override English strings with JSON files. Check names and categories use their registered text unless you provide translations for them.
+The dashboard includes English text and shows a language dropdown when you add another language. You can add languages or override English strings with JSON files. Check names and categories use their registered text unless you provide translations for them.
 
 The response-time graph appears after at least two measurements. Its points show each sample's status, and hovering or focusing a point displays its time and duration. A loading panel is shown while the first health check request runs.
 

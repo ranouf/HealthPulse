@@ -18,7 +18,7 @@
       healthyCount: '{healthy}/{total} healthy', responseTimeChart:
         'Response time for the last {count} checks, in milliseconds',
       stateChanges: 'Status changes · 7 days', noStateChange: 'No status changes recorded.',
-      eventDetails: 'Status change details', previousStatus: 'Previous status', diagnostics: 'Diagnostics', exception: 'Exception', viewDiagnostics: 'View diagnostics',
+      eventDetails: 'Status change details', measurementDetails: 'Recent check details', previousStatus: 'Previous status', diagnostics: 'Diagnostics', exception: 'Exception', viewDiagnostics: 'View diagnostics',
       copy: 'Copy', copyException: 'Copy exception details', copied: 'Copied', copyFailed: 'Copy failed',
       observedAt: 'Observed at', close: 'Close',
       selectCheck: 'Select a check.', externalService: 'External service',
@@ -104,6 +104,10 @@
 
   const languageSelect = document.getElementById('language-select');
   if (languageSelect) {
+    const showLanguageChoice = Object.keys(messages).length > 1;
+    languageSelect.hidden = !showLanguageChoice;
+    const languageLabel = document.querySelector('label[for="language-select"]');
+    if (languageLabel) languageLabel.hidden = !showLanguageChoice;
     const addOption = (value, name) => {
       const option = document.createElement('option');
       option.value = value;

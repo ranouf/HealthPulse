@@ -100,7 +100,8 @@
         descriptionKey: monitor.descriptionKey });
     }
     previousSamples.push({ at: now, state: monitor.state, duration: monitor.duration,
-      description: monitor.description });
+      description: monitor.description, exception: monitor.exception || null,
+      data: monitor.data || {}, descriptionKey: monitor.descriptionKey });
     samples[monitor.key] = previousSamples.slice(-30);
   }
 
@@ -110,9 +111,12 @@
     const recent = Array.isArray(samples[monitor.key]) ? samples[monitor.key] : [];
     for (let index = 0; index < 30; index += 1) {
       const sample = recent[index - (30 - recent.length)];
-      const bar = element('span', `sample-bar ${sample ? sample.state : 'empty'}`);
+      const bar = element(sample && detailed ? 'button' : 'span', `sample-bar ${sample ? sample.state : 'empty'}`);
       if (sample && detailed) {
-        bar.tabIndex = 0;
+        bar.type = 'button';
+        bar.setAttribute('aria-haspopup', 'dialog');
+        bar.setAttribute('aria-controls', 'status-change-dialog');
+        bar.addEventListener('click', () => showMeasurement(sample, bar, monitor));
         const date = new Date(sample.at).toLocaleString(locale);
         const duration = Number.isFinite(sample.duration) ? `${sample.duration} ms` : t('notMeasured');
         bar.setAttribute('aria-label', `${labels[sample.state]} · ${date} · ${duration}`);
@@ -247,7 +251,7 @@
       create('circle', { cx: coordinateX, cy: coordinateY, r: 4,
         class: `chart-point ${point.state}` });
       const circle = create('circle', { cx: coordinateX, cy: coordinateY, r: 6,
-        class: 'chart-focus-point', visibility: 'hidden' });
+        class: `chart-focus-point ${point.state}`, visibility: 'hidden' });
       const hitLeft = index ? (x(index - 1) + coordinateX) / 2 : 42;
       const hitRight = index < points.length - 1 ? (coordinateX + x(index + 1)) / 2 : 630;
       const hit = create('rect', { x: hitLeft, y: 16, width: hitRight - hitLeft, height: 138,
@@ -292,12 +296,102 @@
       hit.addEventListener('mouseleave', hide);
       hit.addEventListener('focus', show);
       hit.addEventListener('blur', hide);
+      hit.addEventListener('click', () => showMeasurement(point, hit, monitor));
+      hit.addEventListener('keydown', event => {
+        if (event.key === 'Enter' || event.key === ' ') {
+          event.preventDefault();
+          showMeasurement(point, hit, monitor);
+        }
+      });
     });
     section.appendChild(svg);
     section.appendChild(tooltip);
     return section;
   }
 
+  function showMeasurement(event, trigger, monitor, isChange = false) {
+    selectedHistoryAt = isChange ? event.at : null;
+    historyTrigger = trigger;
+    document.querySelectorAll('.history-event-button').forEach(button => {
+      const selected = button === trigger;
+      button.classList.toggle('selected', selected);
+      button.setAttribute('aria-pressed', String(selected));
+    });
+    const header = element('div', 'status-dialog-header');
+    const title = element('h3', '', t(isChange ? 'eventDetails' : 'measurementDetails'));
+    title.id = 'status-change-dialog-title';
+    const close = element('button', 'status-dialog-close', t('close'));
+    close.type = 'button';
+    close.addEventListener('click', () => historyDialog.close());
+    header.append(title, close);
+    const content = element('div', 'status-dialog-content');
+    content.append(
+      element('p', 'event-detail-name', monitor.name),
+      statusBadge(event.state));
+    if (isChange) content.appendChild(metric(t('previousStatus'), labels[event.previousState] || t('unknownStatus')));
+    content.appendChild(metric(t('observedAt'), new Date(event.at).toLocaleString(locale)));
+    if (monitor.kind === 'check') {
+      content.appendChild(metric(t('responseTime'),
+        Number.isFinite(event.duration) ? `${event.duration} ms` : t('notMeasured')));
+    }
+    const description = event.description || (event.descriptionKey ? t(event.descriptionKey) : '');
+    if (description && description !== event.exception?.message) {
+      content.appendChild(element('p', 'event-detail-description', description));
+    }
+    if (event.exception) {
+      const errorSummary = element('section', 'event-exception');
+      const exceptionHeading = element('div', 'event-exception-heading');
+      const copy = element('button', 'exception-copy', t('copy'));
+      copy.type = 'button';
+      copy.setAttribute('aria-label', t('copyException'));
+      copy.addEventListener('click', async () => {
+        const lines = [];
+        for (let error = event.exception; error; error = error.innerException) {
+          lines.push(`${error.type}: ${error.message}`);
+          if (error.stackTrace) lines.push(error.stackTrace);
+        }
+        try {
+          await navigator.clipboard.writeText(lines.join('\n\n'));
+          copy.textContent = t('copied');
+        } catch {
+          copy.textContent = t('copyFailed');
+        }
+        setTimeout(() => { copy.textContent = t('copy'); }, 2000);
+      });
+      exceptionHeading.append(element('strong', '', t('exception')), copy);
+      errorSummary.append(exceptionHeading,
+        element('p', '', `${event.exception.type}: ${event.exception.message}`));
+      if (event.exception.stackTrace) {
+        const stack = element('details', 'diagnostic-stack-details');
+        stack.append(element('summary', '', 'Stack trace'),
+          element('pre', 'diagnostic-stack', event.exception.stackTrace));
+        errorSummary.appendChild(stack);
+      }
+      content.appendChild(errorSummary);
+    }
+    if (event.exception?.innerException || Object.keys(event.data || {}).length) {
+      const diagnostics = element('section', 'settings-panel');
+      diagnostics.appendChild(element('h3', '', t('diagnostics')));
+      let error = event.exception?.innerException;
+      while (error) {
+        diagnostics.appendChild(element('p', 'setting', `${error.type}: ${error.message}`));
+        if (error.stackTrace) {
+          const stack = element('details', 'diagnostic-stack-details');
+          stack.append(element('summary', '', 'Stack trace'),
+            element('pre', 'diagnostic-stack', error.stackTrace));
+          diagnostics.appendChild(stack);
+        }
+        error = error.innerException;
+      }
+      for (const [key, value] of Object.entries(event.data || {})) {
+        diagnostics.appendChild(element('p', 'setting', `${key}: ${value ?? ''}`));
+      }
+      content.appendChild(diagnostics);
+    }
+    historyDialog.replaceChildren(header, content);
+    historyDialog.showModal();
+    close.focus();
+  }
   function renderHistory(monitor) {
     const section = element('section', 'history-panel');
     section.appendChild(element('h3', '', t('stateChanges')));
@@ -309,90 +403,6 @@
     }
     const scroll = element('div', 'history-scroll');
     const list = element('ol', 'event-list');
-    const showEvent = (event, trigger) => {
-      selectedHistoryAt = event.at;
-      historyTrigger = trigger;
-      list.querySelectorAll('.history-event-button').forEach(button => {
-        const selected = button === trigger;
-        button.classList.toggle('selected', selected);
-        button.setAttribute('aria-pressed', String(selected));
-      });
-      const header = element('div', 'status-dialog-header');
-      const title = element('h3', '', t('eventDetails'));
-      title.id = 'status-change-dialog-title';
-      const close = element('button', 'status-dialog-close', t('close'));
-      close.type = 'button';
-      close.addEventListener('click', () => historyDialog.close());
-      header.append(title, close);
-      const content = element('div', 'status-dialog-content');
-      content.append(
-        element('p', 'event-detail-name', monitor.name),
-        statusBadge(event.state));
-      content.append(
-        metric(t('previousStatus'), labels[event.previousState] || t('unknownStatus')),
-        metric(t('observedAt'), new Date(event.at).toLocaleString(locale)));
-      if (monitor.kind === 'check') {
-        content.appendChild(metric(t('responseTime'),
-          Number.isFinite(event.duration) ? `${event.duration} ms` : t('notMeasured')));
-      }
-      const description = event.description || (event.descriptionKey ? t(event.descriptionKey) : '');
-      if (description && description !== event.exception?.message) {
-        content.appendChild(element('p', 'event-detail-description', description));
-      }
-      if (event.exception) {
-        const errorSummary = element('section', 'event-exception');
-        const exceptionHeading = element('div', 'event-exception-heading');
-        const copy = element('button', 'exception-copy', t('copy'));
-        copy.type = 'button';
-        copy.setAttribute('aria-label', t('copyException'));
-        copy.addEventListener('click', async () => {
-          const lines = [];
-          for (let error = event.exception; error; error = error.innerException) {
-            lines.push(`${error.type}: ${error.message}`);
-            if (error.stackTrace) lines.push(error.stackTrace);
-          }
-          try {
-            await navigator.clipboard.writeText(lines.join('\n\n'));
-            copy.textContent = t('copied');
-          } catch {
-            copy.textContent = t('copyFailed');
-          }
-          setTimeout(() => { copy.textContent = t('copy'); }, 2000);
-        });
-        exceptionHeading.append(element('strong', '', t('exception')), copy);
-        errorSummary.append(exceptionHeading,
-          element('p', '', `${event.exception.type}: ${event.exception.message}`));
-        if (event.exception.stackTrace) {
-          const stack = element('details', 'diagnostic-stack-details');
-          stack.append(element('summary', '', 'Stack trace'),
-            element('pre', 'diagnostic-stack', event.exception.stackTrace));
-          errorSummary.appendChild(stack);
-        }
-        content.appendChild(errorSummary);
-      }
-      if (event.exception?.innerException || Object.keys(event.data || {}).length) {
-        const diagnostics = element('section', 'settings-panel');
-        diagnostics.appendChild(element('h3', '', t('diagnostics')));
-        let error = event.exception?.innerException;
-        while (error) {
-          diagnostics.appendChild(element('p', 'setting', `${error.type}: ${error.message}`));
-          if (error.stackTrace) {
-            const stack = element('details', 'diagnostic-stack-details');
-            stack.append(element('summary', '', 'Stack trace'),
-              element('pre', 'diagnostic-stack', error.stackTrace));
-            diagnostics.appendChild(stack);
-          }
-          error = error.innerException;
-        }
-        for (const [key, value] of Object.entries(event.data || {})) {
-          diagnostics.appendChild(element('p', 'setting', `${key}: ${value ?? ''}`));
-        }
-        content.appendChild(diagnostics);
-      }
-      historyDialog.replaceChildren(header, content);
-      historyDialog.showModal();
-      close.focus();
-    };
     for (const event of events) {
       const item = element('li', 'event');
       const button = element('button', 'history-event-button');
@@ -406,7 +416,7 @@
       const top = element('div', 'event-top');
       top.append(statusBadge(event.state), element('time', '', new Date(event.at).toLocaleString(locale)));
       button.append(top, element('p', '', event.description || (event.descriptionKey ? t(event.descriptionKey) : '')));
-      button.addEventListener('click', () => showEvent(event, button));
+      button.addEventListener('click', () => showMeasurement(event, button, monitor, true));
       item.appendChild(button);
       list.appendChild(item);
     }

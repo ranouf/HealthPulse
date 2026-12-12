@@ -13,7 +13,9 @@ function load(preferences, configuration = {}, defaultTitle = 'true', savedLangu
     { dataset: { i18nAria: 'controls' }, setAttribute(name, value) { this[name] = value; } }
   ];
   const stored = new Map(savedLanguage ? [['healthpulse-language-v1:/health-ui/', savedLanguage]] : []);
+  const languageLabel = { hidden: true };
   const languageSelect = {
+    hidden: true,
     options: [], value: '',
     appendChild(option) { this.options.push(option); },
     addEventListener(type, callback) { if (type === 'change') this.onChange = callback; }
@@ -24,7 +26,7 @@ function load(preferences, configuration = {}, defaultTitle = 'true', savedLangu
       return selector === '[data-i18n]' ? [nodes[0]] :
         selector === '[data-i18n-placeholder]' ? [nodes[1]] : [nodes[2]];
     },
-    querySelector() { return { dataset: { defaultTitle } }; },
+    querySelector(selector) { return selector === 'label[for="language-select"]' ? languageLabel : { dataset: { defaultTitle } }; },
     getElementById(id) { return id === 'language-select' ? languageSelect : null; },
     createElement() { return {}; }
   };
@@ -40,13 +42,15 @@ function load(preferences, configuration = {}, defaultTitle = 'true', savedLangu
   vm.runInNewContext(source, {
     navigator: { languages: preferences, language: preferences[0] }, document, window
   });
-  return { ...window.HealthPulseI18n, document, nodes, languageSelect, stored, location: window.location };
+  return { ...window.HealthPulseI18n, document, nodes, languageSelect, languageLabel, stored, location: window.location };
 }
 
 test('defaults to English when detection is disabled', () => {
   const result = load(['fr-CA', 'en-US'], { translations: { fr: { title: 'État de santé' } } });
   assert.equal(result.language, 'en');
   assert.equal(result.document.title, 'Health check status');
+  assert.equal(result.languageSelect.hidden, false);
+  assert.equal(result.languageLabel.hidden, false);
 });
 
 test('detects browser language, merges regional and neutral files, and falls back to English', () => {
@@ -72,6 +76,14 @@ test('falls back to English for unsupported browser languages', () => {
   const result = load(['de-DE'], { detectBrowserLanguage: true });
   assert.equal(result.language, 'en');
   assert.equal(result.t('title'), 'Health check status');
+  assert.equal(result.languageSelect.hidden, true);
+  assert.equal(result.languageLabel.hidden, true);
+});
+
+test('an English override does not show the language selector', () => {
+  const result = load(['en-US'], { translations: { en: { title: 'Status' } } });
+  assert.equal(result.languageSelect.hidden, true);
+  assert.equal(result.languageLabel.hidden, true);
 });
 
 test('lists configured languages and remembers a manual selection', () => {

@@ -54,3 +54,6 @@ body:has(.status-change-dialog[open]){overflow:hidden}
 .chart-point.healthy{fill:#39ad74}.chart-point.degraded{fill:#e4b44f}.chart-point.unhealthy{fill:#dc6258}
 .chart-tooltip{transform:none}
 @media(max-width:600px){.status-change-dialog{border-radius:0}}
+
+.timeline-panel .sample-bar:is(button){padding:0;border:0;cursor:pointer}
+.chart-focus-point.healthy{stroke:#21845a}.chart-focus-point.degraded{stroke:#b58519}.chart-focus-point.unhealthy{stroke:#c5483c}.chart-focus-point.unknown{stroke:#708178}

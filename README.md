@@ -16,7 +16,7 @@ The response-time graph appears after at least two measurements. Its points show
 
 ## Install
 
-HealthPulse targets **.NET 10**. Install it from NuGet.org:
+HealthPulse includes assemblies for **.NET 8** and **.NET 10**. NuGet selects the .NET 8 assembly for .NET 8 and 9 applications, and the .NET 10 assembly for .NET 10 and 11 applications. Install it from NuGet.org:
 
 ```bash
 dotnet add package HealthPulse.AspNetCore

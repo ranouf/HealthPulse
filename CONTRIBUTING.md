@@ -4,7 +4,7 @@ Use [GitHub issues](https://github.com/ranouf/HealthPulse/issues) to report bugs
 
 ## Development
 
-HealthPulse targets .NET 10. From a checkout of the repository, run:
+The package targets .NET 8 and 10; install both SDKs to run the multi-target tests. From a checkout of the repository, run:
 
 ```bash
 dotnet restore HealthPulse.slnx

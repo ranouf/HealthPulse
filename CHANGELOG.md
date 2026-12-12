@@ -7,6 +7,7 @@ Notable changes to HealthPulse.AspNetCore are recorded here. The major number is
 ### Changed
 
 - Dashboard, JSON, and asset routes are public by default. Host applications can protect the returned route group with their own authentication and authorization policy.
+- The package now targets .NET 8 and .NET 10, making it compatible with .NET 8 through 11 applications.
 
 ### Added
 

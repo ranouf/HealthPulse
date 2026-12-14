@@ -1,0 +1,35 @@
+name: Auto merge validated updates
+
+on:
+  workflow_run:
+    workflows: [PR validation]
+    types: [completed]
+
+permissions:
+  contents: write
+  pull-requests: write
+
+jobs:
+  merge:
+    if: ${{ github.event.workflow_run.event == 'pull_request' && github.event.workflow_run.conclusion == 'success' }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Merge validated Dependabot PR
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPOSITORY: ${{ github.repository }}
+          PRS_JSON: ${{ toJSON(github.event.workflow_run.pull_requests) }}
+          HEAD_SHA: ${{ github.event.workflow_run.head_sha }}
+        run: |
+          set -euo pipefail
+          prs=$(jq -r '.[].number' <<< "$PRS_JSON")
+          for number in $prs; do
+            author=$(gh api "repos/$REPOSITORY/pulls/$number" --jq '.user.login')
+            current_sha=$(gh api "repos/$REPOSITORY/pulls/$number" --jq '.head.sha')
+            state=$(gh api "repos/$REPOSITORY/pulls/$number" --jq '.state')
+            if [[ "$author" == 'dependabot[bot]' && "$current_sha" == "$HEAD_SHA" && "$state" == 'open' ]]; then
+              gh pr merge "$number" --repo "$REPOSITORY" --squash --delete-branch --match-head-commit "$HEAD_SHA"
+              gh workflow run publish-nuget.yml --repo "$REPOSITORY" --ref main
+            fi
+          done
+

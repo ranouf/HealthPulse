@@ -3,6 +3,8 @@ name: Publish NuGet
 on:
   push:
     branches: [main]
+  repository_dispatch:
+    types: [dependabot-merged]
   workflow_dispatch:
     inputs:
       tag:

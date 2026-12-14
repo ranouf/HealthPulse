@@ -29,7 +29,7 @@ jobs:
             state=$(gh api "repos/$REPOSITORY/pulls/$number" --jq '.state')
             if [[ "$author" == 'dependabot[bot]' && "$current_sha" == "$HEAD_SHA" && "$state" == 'open' ]]; then
               gh pr merge "$number" --repo "$REPOSITORY" --squash --delete-branch --match-head-commit "$HEAD_SHA"
-              gh workflow run publish-nuget.yml --repo "$REPOSITORY" --ref main
+              gh api "repos/$REPOSITORY/dispatches" -f event_type=dependabot-merged
             fi
           done
 

@@ -37,6 +37,12 @@ jobs:
         with:
           node-version: '22'
 
+      - name: Install browser test dependencies
+        run: npm install --no-audit --no-fund
+
+      - name: Install Chromium
+        run: npx playwright install --with-deps chromium
+
       - name: Test release versioning
         run: python -m unittest discover -s tests -p 'test_release*.py'
 
@@ -49,6 +55,9 @@ jobs:
       - name: Test
         run: dotnet test tests/HealthPulse.Tests/HealthPulse.Tests.csproj --configuration Release --no-build --no-restore --logger trx --results-directory TestResults
 
+      - name: Test browser
+        run: npm run test:e2e
+
       - name: Pack
         run: dotnet pack src/HealthPulse/HealthPulse.csproj --configuration Release --no-build --no-restore --output artifacts
 
@@ -58,3 +67,4 @@ jobs:
           name: healthpulse-nuget
           path: artifacts/*.*nupkg
           if-no-files-found: error
+

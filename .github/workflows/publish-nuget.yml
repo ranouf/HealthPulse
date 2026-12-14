@@ -75,7 +75,7 @@ jobs:
         run: dotnet build HealthPulse.slnx --configuration Release --no-restore -warnaserror -p:ContinuousIntegrationBuild=true -p:Version=${{ steps.release.outputs.version }}
 
       - name: Setup Node.js
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v7
         with:
           node-version: '22'
 

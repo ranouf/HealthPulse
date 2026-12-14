@@ -3,4 +3,8 @@
 .vs/
 TestResults/
 artifacts/
+node_modules/
+playwright-report/
+test-results/
 __pycache__/
+

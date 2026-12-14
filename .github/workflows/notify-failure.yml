@@ -1,0 +1,38 @@
+name: Notify workflow failure
+
+on:
+  workflow_run:
+    workflows: [PR validation, Auto merge validated updates, Publish NuGet]
+    types: [completed]
+
+permissions:
+  issues: write
+
+jobs:
+  notify:
+    if: ${{ github.event.workflow_run.conclusion == 'failure' }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Create assigned issue with failure details
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPOSITORY: ${{ github.repository }}
+          RUN_ID: ${{ github.event.workflow_run.id }}
+          WORKFLOW: ${{ github.event.workflow_run.name }}
+          RUN_URL: ${{ github.event.workflow_run.html_url }}
+          HEAD_SHA: ${{ github.event.workflow_run.head_sha }}
+        run: |
+          set -euo pipefail
+          jobs=$(gh api "repos/$REPOSITORY/actions/runs/$RUN_ID/jobs" --jq '.jobs[] | select(.conclusion == "failure") | "- \(.name): \(.html_url)"')
+          {
+            echo "Le workflow **$WORKFLOW** a échoué pour le commit \`$HEAD_SHA\`."
+            echo
+            echo "Exécution : $RUN_URL"
+            echo
+            echo 'Étapes en échec :'
+            echo "$jobs"
+            echo
+            echo '@ranouf, peux-tu consulter les journaux, corriger le problème, puis relancer la PR ou la publication ?'
+          } > failure.md
+          gh issue create --repo "$REPOSITORY" --title "Échec CI/CD : $WORKFLOW (run $RUN_ID)" --body-file failure.md --assignee ranouf
+

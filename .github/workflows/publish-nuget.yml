@@ -7,7 +7,7 @@ on:
     inputs:
       tag:
         description: Existing version tag to retry (vX.Y.Z)
-        required: true
+        required: false
         type: string
 
 permissions:
@@ -99,7 +99,7 @@ jobs:
           if-no-files-found: error
 
       - name: Tag validated release
-        if: ${{ github.event_name == 'push' }}
+        if: ${{ inputs.tag == '' }}
         env:
           RELEASE_TAG: ${{ steps.release.outputs.tag }}
         run: |
@@ -135,3 +135,4 @@ jobs:
           if ! gh release view "$RELEASE_TAG" >/dev/null 2>&1; then
             gh release create "$RELEASE_TAG" --title "$RELEASE_TAG" --notes-file release-notes.md --verify-tag
           fi
+
